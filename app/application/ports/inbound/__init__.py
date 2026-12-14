@@ -7,6 +7,7 @@ from app.application.ports.inbound.get_medicine_facets import GetMedicineFacets
 from app.application.ports.inbound.get_sales_stats import GetSalesStats
 from app.application.ports.inbound.get_shard_stats import GetShardStats
 from app.application.ports.inbound.get_stats import GetStats
+from app.application.ports.inbound.get_system_health import GetSystemHealth
 from app.application.ports.inbound.ingest_document import IngestDocument
 from app.application.ports.inbound.list_medicines import ListMedicines
 from app.application.ports.inbound.search_logs import SearchLogs
@@ -17,6 +18,6 @@ from app.application.ports.inbound.update_medicine import UpdateMedicine
 
 __all__ = [
     "ConfigureRate", "CreateMedicine", "DeleteMedicine", "GetAnalogues", "GetMedicineCard",
-    "GetMedicineFacets", "GetSalesStats", "GetShardStats", "GetStats", "IngestDocument", "ListMedicines", "SearchLogs", "SearchMedicines",
+    "GetMedicineFacets", "GetSalesStats", "GetShardStats", "GetStats", "GetSystemHealth", "IngestDocument", "ListMedicines", "SearchLogs", "SearchMedicines",
     "SetLogLevel", "StreamLogs", "UpdateMedicine",
 ]

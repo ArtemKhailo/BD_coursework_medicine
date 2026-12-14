@@ -57,7 +57,9 @@ class ShardStatsResult(BaseModel):
     lookup_ms: float = 0.0             # читання розміщення діапазонів (config.chunks)
     map_ms: float = 0.0                # map: найдовша шарда (шарди працюють одночасно)
     reduce_ms: float = 0.0             # reduce + finalize у застосунку
-    matches_native: bool               # чи збігся результат із вбудованою агрегацією
+    matches_native: bool | None        # чи збігся результат із вбудованою агрегацією (None - не перевірялось)
     groups: list[GroupStatsDto] = Field(default_factory=list)
     shards: list[ShardPartialDto] = Field(default_factory=list)
-    native: NativeAggregationDto
+    native: NativeAggregationDto | None = None
+    complete: bool = True              # False - частина шард недоступна (етап 21)
+    unavailable_shards: list[str] = Field(default_factory=list)

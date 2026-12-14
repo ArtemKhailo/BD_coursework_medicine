@@ -2,6 +2,7 @@ mongo:
   uri: mongodb://localhost:27017
   database: medicine
   repository: odm       # driver - PyMongo, odm - Beanie (етап 17)
+  timeout_ms: 5000      # граничний час операції MongoDB (етап 21): при недоступній шарді - 503 за 5 с
 elastic:
   url: http://127.0.0.1:9200
   index: medicines
@@ -29,4 +30,4 @@ logging:
   loggers:                 # рівні бібліотек, щоб вони не засмічували журнал
     uvicorn.access: WARNING
     pymongo: WARNING
-    elastic_transport: WARNING
+    elastic_transport: ERROR   # недоступний Elasticsearch і так видно в рядку запиту і на вкладці «Стан системи»

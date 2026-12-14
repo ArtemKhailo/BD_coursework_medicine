@@ -19,7 +19,7 @@ from app.infrastructure.observability.logging_config import request_id_var
 logger = logging.getLogger("app.http")
 
 # Ці адреси не логуються: живий потік і опитування журналу засмітили б сам журнал.
-QUIET_PREFIXES = ("/api/logs", "/favicon.ico")
+QUIET_PREFIXES = ("/api/logs", "/api/system", "/favicon.ico")   # опитуються кожні кілька секунд
 
 
 class RequestLoggingMiddleware(BaseHTTPMiddleware):

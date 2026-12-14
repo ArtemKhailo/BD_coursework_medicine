@@ -44,9 +44,16 @@ class GetShardStatsHandler(GetShardStats):
 
         # map: на всіх шардах одночасно. Час map - найдовша шарда; адаптер міряє
         # лише сам запит, без допоміжного explain, який потрібен тільки для показу плану.
-        partials = await asyncio.gather(*(
+        # Етап 21: недоступна шарда не ламає весь запит - результат позначається як неповний.
+        outcomes = await asyncio.gather(*(
             self._analytics.map_partition(p, query.group_by, filters) for p in partitions
-        ))
+        ), return_exceptions=True)
+        partials = [o for o in outcomes if not isinstance(o, BaseException)]
+        unavailable = [p.shard for p, o in zip(partitions, outcomes) if isinstance(o, BaseException)]
+        if not partials:
+            raise next(o for o in outcomes if isinstance(o, BaseException))
+        for shard, error in ((p.shard, o) for p, o in zip(partitions, outcomes) if isinstance(o, BaseException)):
+            logger.warning("Шарда %s недоступна, статистика неповна: %s", shard, str(error).split(",")[0])
         map_ms = max((p.elapsed_ms for p in partials), default=0.0)
         for p in partials:   # час відповіді кожної шарди
             logger.debug("map %s: %d документів, %d груп, %.1f мс, mongos -> %s",
@@ -58,14 +65,16 @@ class GetShardStatsHandler(GetShardStats):
         reduce_ms = (time.perf_counter() - started) * 1000
         map_reduce_ms = lookup_ms + map_ms + reduce_ms
 
-        native = await self._analytics.aggregate(query.group_by, filters)
-        matches = self._reducer.same_result(groups, native.groups)
-        logger.info("Статистика каталогу (%s, фільтри %s): %d шард, %d груп, map-reduce %.1f мс, "
-                    "вбудована агрегація %.1f мс, результати %s", query.group_by, filters or "-",
-                    len(partials), len(groups), map_reduce_ms, native.elapsed_ms,
-                    "збігаються" if matches else "РІЗНЯТЬСЯ")
-        if not matches:
-            logger.warning("Map-reduce і вбудована агрегація дали різні результати (%s)", query.group_by)
+        native, matches = None, None
+        if not unavailable:    # вбудована агрегація потребує всіх шард
+            native = await self._analytics.aggregate(query.group_by, filters)
+            matches = self._reducer.same_result(groups, native.groups)
+            if not matches:
+                logger.warning("Map-reduce і вбудована агрегація дали різні результати (%s)", query.group_by)
+        logger.info("Статистика каталогу (%s, фільтри %s): %d з %d шард, %d груп, map-reduce %.1f мс, %s",
+                    query.group_by, filters or "-", len(partials), len(partitions), len(groups),
+                    map_reduce_ms, "результати збігаються" if matches else
+                    "РІЗНЯТЬСЯ" if matches is False else "без перевірки (неповний результат)")
 
         return ShardStatsResult(
             group_by=query.group_by,
@@ -86,9 +95,11 @@ class GetShardStatsHandler(GetShardStats):
                 )
                 for p in partials
             ],
-            native=NativeAggregationDto(
+            native=None if native is None else NativeAggregationDto(
                 elapsed_ms=round(native.elapsed_ms, 1), shards=native.shards,
                 merger=native.merger, shards_part=native.shards_part,
                 merger_part=native.merger_part,
             ),
+            complete=not unavailable,
+            unavailable_shards=unavailable,
         )

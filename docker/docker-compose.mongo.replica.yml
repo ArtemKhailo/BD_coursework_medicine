@@ -1,0 +1,71 @@
+# Реплікація шарди shard1rs (етап 21): replica set з 3 вузлів замість одного.
+#
+# Використовується РАЗОМ з основними файлами кластера:
+#   docker compose -f docker/docker-compose.mongo.yml -f docker/docker-compose.mongo.scale.yml \
+#                  -f docker/docker-compose.mongo.replica.yml up -d
+#
+# Контейнер mongo-init-replica додає вузли mongo-shard1b і mongo-shard1c до replica set
+# shard1rs (rs.add) і чекає, поки вони скопіюють дані (стан SECONDARY).
+# mongos сам дізнається про нові вузли через монітор replica set-ів.
+#
+# Демонстрація автоматичного перемикання (failover):
+#   docker stop mongo-shard1     # primary зупинено - вузли обирають новий primary (~10 с)
+#   docker start mongo-shard1    # вузол повертається як SECONDARY і доганяє зміни
+# Стан вузлів видно на вкладці «Стан системи» і командою:
+#   docker exec mongo-shard1b mongosh --port 27018 --quiet --eval "rs.status().members.map(m => m.name + ' ' + m.stateStr)"
+#
+# Пам'ять: кожен вузол має кеш 0.5 ГБ, тож реплікацію зроблено лише для однієї шарди -
+# як демонстрацію підходу. Для робочої системи так налаштовують кожну шарду і сервер конфігурації.
+
+services:
+  shard1b:
+    image: mongo:7.0
+    container_name: mongo-shard1b
+    command: ["mongod", "--shardsvr", "--replSet", "shard1rs", "--port", "27018",
+              "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5"]
+    volumes:
+      - shard1b_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  shard1c:
+    image: mongo:7.0
+    container_name: mongo-shard1c
+    command: ["mongod", "--shardsvr", "--replSet", "shard1rs", "--port", "27018",
+              "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5"]
+    volumes:
+      - shard1c_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Одноразовий контейнер: додає вузли до replica set shard1rs і чекає синхронізації.
+  mongo-init-replica:
+    image: mongo:7.0
+    container_name: mongo-init-replica
+    command: ["mongosh", "--nodb", "--quiet", "--file", "/init/add-replicas.js"]
+    environment:
+      REPLICA_SET: "shard1rs"
+      SEED: "shard1:27018"
+      MEMBERS: "shard1b:27018,shard1c:27018"
+    volumes:
+      - ./mongo-init:/init:ro
+    depends_on:
+      shard1:
+        condition: service_healthy
+      shard1b:
+        condition: service_healthy
+      shard1c:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  shard1b_data:
+  shard1c_data:
