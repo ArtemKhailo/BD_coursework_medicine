@@ -22,6 +22,7 @@ from app.application.queries import (
     GetAnaloguesHandler,
     GetMedicineCardHandler,
     GetMedicineFacetsHandler,
+    GetSalesStatsHandler,
     GetShardStatsHandler,
     GetStatsHandler,
     ListMedicinesHandler,
@@ -29,6 +30,7 @@ from app.application.queries import (
 )
 
 from app.domain.services.query_normalizer import QueryNormalizer
+from app.domain.services.sales_reducer import SalesReducer
 from app.domain.services.stats_reducer import StatsReducer
 from app.infrastructure.settings import Settings
 from app.infrastructure.messaging import QueueAdapter
@@ -36,6 +38,7 @@ from app.infrastructure.observability import MongoMetricsAdapter
 
 from app.infrastructure.persistence import (
     MongoDocumentAdapter,
+    MongoSalesAnalyticsAdapter,
     MongoShardAnalyticsAdapter,
     Neo4jGraphAdapter,
     RedisCacheAdapter,
@@ -53,6 +56,9 @@ class Container:
 
         # Аналітика по шардах
         self.shard_analytics: MongoShardAnalyticsAdapter = (MongoShardAnalyticsAdapter(self._mongo_client,settings.mongo.database,))
+
+        # Статистика продажів (колекція sales, map-reduce за датами)
+        self.sales_analytics = MongoSalesAnalyticsAdapter(self._mongo_client, settings.mongo.database)
 
         # Elasticsearch
         self._elastic_client = AsyncElasticsearch(settings.elastic.url,request_timeout=30)
@@ -117,6 +123,9 @@ class Container:
 
     def get_shard_stats_handler(self) -> GetShardStatsHandler:
         return GetShardStatsHandler(self.shard_analytics, StatsReducer())
+
+    def get_sales_stats_handler(self) -> GetSalesStatsHandler:
+        return GetSalesStatsHandler(self.sales_analytics, SalesReducer())
 
     def get_stats_handler(self) -> GetStatsHandler:
         raise NotImplementedError

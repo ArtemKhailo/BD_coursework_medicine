@@ -451,6 +451,60 @@
             vertical-align: middle;
         }
 
+        .sales-chart {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 12px 4px;
+            margin-bottom: 14px;
+        }
+
+        .sales-chart svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .sales-chart rect.sales-bar {
+            fill: #176c82;
+        }
+
+        .sales-chart rect.sales-bar.weekend {
+            fill: #9cc9d4;
+        }
+
+        .sales-chart rect.sales-bar.best {
+            fill: #d97706;
+        }
+
+        .sales-chart rect.sales-bar:hover {
+            fill: #0f4c5c;
+        }
+
+        .sales-chart text {
+            font-size: 11px;
+            fill: #64748b;
+        }
+
+        .sales-chart line {
+            stroke: #edf2f7;
+        }
+
+        .sales-legend {
+            font-size: 12px;
+            color: #64748b;
+            margin: 4px 0 8px;
+        }
+
+        .sales-legend span {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            margin: 0 4px 0 12px;
+            vertical-align: middle;
+        }
+
         .tag {
             display: inline-block;
             background: #edf5f7;
@@ -733,6 +787,73 @@
 
         <h2 class="step-title">3. Той самий запит вбудованою агрегацією MongoDB</h2>
         <div class="plan" id="nativePlan"></div>
+    </div>
+
+    <!-- Статистика продажів за діапазоном дат (колекція sales, map-reduce по шардах) -->
+    <section class="panel" id="salesPanel">
+        <h2>Статистика продажів за датами</h2>
+        <p class="hint">
+            Продажі зберігаються в окремій шардованій колекції <code>sales</code> з ключем
+            <code>{medicine_id, sold_at}</code>, тому продажі одного дня лежать на всіх шардах.
+            Кожна шарда рахує кількість продажів, упаковок і виручку за днями (map),
+            застосунок складає їх, рахує середній чек і визначає, який клас препаратів дав
+            найбільшу виручку кожного дня (reduce).
+        </p>
+
+        <form id="salesForm">
+            <div class="filters">
+                <label>
+                    З дати
+                    <input id="salesFrom" type="date" value="2026-09-15">
+                </label>
+                <label>
+                    По дату (включно)
+                    <input id="salesTo" type="date" value="2026-12-13">
+                </label>
+                <label>
+                    Групувати за
+                    <select id="salesGroupBy">
+                        <option value="day">Днями</option>
+                        <option value="therapeutic_class">Терапевтичним класом</option>
+                        <option value="manufacturer">Виробником</option>
+                    </select>
+                </label>
+            </div>
+            <div class="actions">
+                <button type="submit">Порахувати продажі</button>
+            </div>
+        </form>
+    </section>
+
+    <p class="status" id="salesStatus"></p>
+
+    <div id="salesResult" hidden>
+        <div class="summary" id="salesSummary"></div>
+
+        <h2 class="step-title" id="salesChartTitle">Виручка</h2>
+        <div class="sales-chart">
+            <div class="sales-legend" id="salesLegend"></div>
+            <div id="salesChart"></div>
+        </div>
+
+        <h2 class="step-title">Продажі · 1. Map: часткові підсумки на кожній шарді</h2>
+        <p class="step-hint">
+            Шарда повертає для кожної групи лише суми й кількості: продажі, упаковки,
+            виручку, мінімальну й максимальну ціну. Середніх тут немає.
+        </p>
+        <div class="shard-grid" id="salesShardCards"></div>
+
+        <h2 class="step-title">Продажі · 2. Reduce: зведений результат</h2>
+        <p class="step-hint">
+            Середній чек = виручка / кількість продажів, середня ціна упаковки = виручка / упаковки.
+            Топ-клас дня визначено після зведення виручки класу з усіх шард.
+        </p>
+        <div class="table-wrap">
+            <table class="data-table" id="salesTable"></table>
+        </div>
+
+        <h2 class="step-title">Продажі · 3. Той самий запит вбудованою агрегацією MongoDB</h2>
+        <div class="plan" id="salesNativePlan"></div>
     </div>
 </div>
 <!-- Етап 15: Elasticsearch та Redis -->
@@ -1530,6 +1651,7 @@
             if (tab.dataset.view === "analyticsView" && !analyticsLoaded) {
                 analyticsLoaded = true;
                 loadAnalytics();
+                loadSales();
             }
         });
     });
@@ -1673,7 +1795,13 @@
             share.append(bar, document.createTextNode(percent(g.count / data.total_documents)));
 
             const shards = el("span");
-            g.shards.forEach(name => shards.appendChild(el("span", "tag", name)));
+            if (data.sharded && g.shards.length === data.shards.length && g.shards.length > 2) {
+                const all = el("span", "tag", `усі ${g.shards.length}`);
+                all.title = g.shards.join(", ");
+                shards.appendChild(all);
+            } else {
+                g.shards.forEach(name => shards.appendChild(el("span", "tag", name)));
+            }
 
             table.appendChild(tableRow([
                 groupLabel(data.group_by, g.key),
@@ -1689,8 +1817,8 @@
         });
     }
 
-    function renderNative(data) {
-        const plan = document.getElementById("nativePlan");
+    function renderNative(data, planId = "nativePlan") {
+        const plan = document.getElementById(planId);
         plan.replaceChildren();
         const n = data.native;
 
@@ -1766,6 +1894,278 @@
         event.preventDefault();
         loadAnalytics();
     });
+
+    // =========================================================== статистика продажів за датами
+    const salesForm = document.getElementById("salesForm");
+    const salesStatus = document.getElementById("salesStatus");
+    const salesResult = document.getElementById("salesResult");
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const WEEKDAYS = ["нд", "пн", "вт", "ср", "чт", "пт", "сб"];
+
+    function money(value) {
+        return `${numberFormat.format(Math.round(value))} грн`;
+    }
+
+    function dayLabel(key) {
+        const [y, m, d] = key.split("-").map(Number);
+        const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+        return `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}.${y}, ${weekday}`;
+    }
+
+    function isWeekend(key) {
+        const [y, m, d] = key.split("-").map(Number);
+        const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+        return day === 0 || day === 6;
+    }
+
+    function salesGroupLabel(groupBy, key) {
+        if (groupBy === "day") {
+            return dayLabel(key);
+        }
+        return groupLabel(groupBy, key);
+    }
+
+    function svgNode(tag, attrs, text) {
+        const node = document.createElementNS(SVG_NS, tag);
+        Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+        if (text !== undefined) {
+            node.textContent = text;
+        }
+        return node;
+    }
+
+    function renderSalesSummary(data) {
+        const summary = document.getElementById("salesSummary");
+        summary.replaceChildren();
+        const items = [
+            ["Продажів", numberFormat.format(data.total_orders)],
+            ["Продано упаковок", numberFormat.format(data.total_units)],
+            ["Виручка", money(data.total_revenue)],
+            ["Середній чек", data.total_orders ? formatPrice(data.total_revenue / data.total_orders) : "-"],
+        ];
+        if (data.group_by === "day" && data.groups.length) {
+            const best = data.groups.reduce((a, b) => (b.revenue > a.revenue ? b : a));
+            const most = data.groups.reduce((a, b) => (b.units > a.units ? b : a));
+            items.push(["Найбільша виручка", dayLabel(best.key), money(best.revenue)]);
+            items.push(["Найбільше упаковок", dayLabel(most.key), `${numberFormat.format(most.units)} уп.`]);
+        } else if (data.groups.length) {
+            items.push(["Лідер за виручкою", salesGroupLabel(data.group_by, data.groups[0].key),
+                        money(data.groups[0].revenue)]);
+        }
+        items.push(["Map-reduce у застосунку", ms(data.map_reduce_ms),
+                    `метадані ${ms(data.lookup_ms)} + map ${ms(data.map_ms)} + reduce ${ms(data.reduce_ms)}`]);
+        items.push(["Вбудована агрегація", ms(data.native.elapsed_ms)]);
+
+        items.forEach(([label, value, note]) => {
+            const card = el("div", "stat");
+            card.append(el("div", "stat-label", label), el("div", "stat-value", value));
+            if (note) {
+                card.appendChild(el("div", "stat-label", note));
+            }
+            summary.appendChild(card);
+        });
+
+        const check = el("div", "stat");
+        check.append(
+            el("div", "stat-label", "Результати двох способів"),
+            el("div", `stat-value ${data.matches_native ? "ok" : "bad"}`,
+               data.matches_native ? "збігаються" : "різняться")
+        );
+        summary.appendChild(check);
+    }
+
+    function renderSalesChart(data) {
+        const box = document.getElementById("salesChart");
+        const legend = document.getElementById("salesLegend");
+        const title = document.getElementById("salesChartTitle");
+        box.replaceChildren();
+        legend.replaceChildren();
+
+        const byDay = data.group_by === "day";
+        const groups = byDay ? data.groups : data.groups.slice(0, 15);
+        title.textContent = byDay ? "Виручка за днями" : "Виручка: 15 найбільших груп";
+        if (!groups.length) {
+            box.appendChild(el("p", "shard-meta", "За вибраний період продажів немає."));
+            return;
+        }
+        if (byDay) {
+            const swatch = color => {
+                const s = el("span");
+                s.style.background = color;
+                return s;
+            };
+            legend.append(swatch("#176c82"), document.createTextNode("будні"),
+                          swatch("#9cc9d4"), document.createTextNode("вихідні"),
+                          swatch("#d97706"), document.createTextNode("день з найбільшою виручкою"));
+        }
+
+        const width = 960, height = 260, left = 64, bottom = byDay ? 28 : 90, top = 10;
+        const plotW = width - left - 8, plotH = height - top - bottom;
+        const max = Math.max(...groups.map(g => g.revenue), 1);
+        const best = groups.reduce((a, b) => (b.revenue > a.revenue ? b : a));
+        const step = plotW / groups.length;
+        const svg = svgNode("svg", {viewBox: `0 0 ${width} ${height}`, role: "img",
+                                    "aria-label": title.textContent});
+
+        for (let i = 0; i <= 4; i++) {
+            const y = top + plotH - plotH * i / 4;
+            svg.appendChild(svgNode("line", {x1: left, x2: width - 8, y1: y, y2: y}));
+            svg.appendChild(svgNode("text", {x: left - 6, y: y + 4, "text-anchor": "end"},
+                                    numberFormat.format(Math.round(max * i / 4 / 1000)) + " тис"));
+        }
+
+        groups.forEach((g, i) => {
+            const h = Math.max(1, plotH * g.revenue / max);
+            const x = left + i * step + step * 0.15;
+            let cls = "sales-bar";
+            if (byDay && isWeekend(g.key)) cls += " weekend";
+            if (byDay && g === best) cls += " best";
+            const rect = svgNode("rect", {class: cls, x, y: top + plotH - h,
+                                          width: Math.max(1, step * 0.7), height: h, rx: 2});
+            const top1 = g.top_class ? `\nТоп-клас: ${therapeuticLabel(g.top_class)} (${money(g.top_class_revenue)})` : "";
+            rect.appendChild(svgNode("title", {},
+                `${salesGroupLabel(data.group_by, g.key)}\nВиручка: ${money(g.revenue)}\n` +
+                `Продажів: ${numberFormat.format(g.orders)}, упаковок: ${numberFormat.format(g.units)}${top1}`));
+            svg.appendChild(rect);
+
+            const cx = left + i * step + step / 2;
+            if (byDay) {
+                if (i % 7 === 0 || i === groups.length - 1) {
+                    svg.appendChild(svgNode("text", {x: cx, y: height - 8, "text-anchor": "middle"},
+                                            g.key.slice(8, 10) + "." + g.key.slice(5, 7)));
+                }
+            } else {
+                const name = data.group_by === "therapeutic_class" ? therapeuticLabel(g.key) : g.key;
+                svg.appendChild(svgNode("text", {x: cx, y: top + plotH + 12, "text-anchor": "end",
+                                                 transform: `rotate(-40 ${cx} ${top + plotH + 12})`},
+                                        name.length > 18 ? name.slice(0, 17) + "…" : name));
+            }
+        });
+        box.appendChild(svg);
+    }
+
+    function renderSalesShards(data) {
+        const grid = document.getElementById("salesShardCards");
+        grid.replaceChildren();
+        data.shards.forEach(shard => {
+            const card = el("article", "shard-card");
+            card.appendChild(el("h3", null, shard.shard === "unsharded" ? "Уся колекція" : shard.shard));
+            card.appendChild(el("p", "shard-meta",
+                `Продажів: ${numberFormat.format(shard.orders)} · часткових груп: ${shard.groups} · ${ms(shard.elapsed_ms)}`));
+            if (shard.targeted.length) {
+                card.appendChild(el("p", "shard-meta", `mongos надіслав запит на: ${shard.targeted.join(", ")}`));
+            }
+            const table = el("table", "data-table");
+            table.appendChild(tableRow(["Група", "Продажів", "Виручка, грн"], true));
+            shard.top.forEach(g => {
+                let label = salesGroupLabel(data.group_by, g.key);
+                if (g.sub_key) {
+                    label = `${g.key.slice(8, 10)}.${g.key.slice(5, 7)} · ${therapeuticLabel(g.sub_key)}`;
+                }
+                table.appendChild(tableRow([label, numberFormat.format(g.orders),
+                                            numberFormat.format(Math.round(g.revenue))]));
+            });
+            const wrap = el("div", "table-wrap");
+            wrap.appendChild(table);
+            card.appendChild(wrap);
+            if (shard.groups > shard.top.length) {
+                card.appendChild(el("p", "shard-meta", `…і ще ${shard.groups - shard.top.length} груп`));
+            }
+            grid.appendChild(card);
+        });
+    }
+
+    function renderSalesTable(data) {
+        const table = document.getElementById("salesTable");
+        table.replaceChildren();
+        const byDay = data.group_by === "day";
+        const first = byDay ? "День" : data.group_by === "therapeutic_class" ? "Терапевтичний клас" : "Виробник";
+        const header = [first, "Продажів", "Упаковок", "Виручка", "Середній чек", "Сер. ціна уп.", "Мін", "Макс"];
+        if (byDay) {
+            header.push("Топ-клас дня");
+        }
+        header.push("Шарди");
+        table.appendChild(tableRow(header, true));
+
+        const max = Math.max(...data.groups.map(g => g.revenue), 1);
+        data.groups.forEach(g => {
+            const revenue = el("span");
+            const bar = el("span", "bar");
+            bar.style.width = `${Math.max(2, Math.round(60 * g.revenue / max))}px`;
+            revenue.append(bar, document.createTextNode(money(g.revenue)));
+
+            // продажі дня зазвичай є на всіх шардах: тоді один тег замість п'яти
+            const shards = el("span");
+            if (data.sharded && g.shards.length === data.shards.length && g.shards.length > 2) {
+                const all = el("span", "tag", `усі ${g.shards.length}`);
+                all.title = g.shards.join(", ");
+                shards.appendChild(all);
+            } else {
+                g.shards.forEach(name => shards.appendChild(el("span", "tag", name)));
+            }
+
+            const row = [salesGroupLabel(data.group_by, g.key), numberFormat.format(g.orders),
+                         numberFormat.format(g.units), revenue, formatPrice(g.avg_check),
+                         formatPrice(g.avg_unit_price), g.min_price.toFixed(2), g.max_price.toFixed(2)];
+            if (byDay) {
+                row.push(g.top_class ? `${therapeuticLabel(g.top_class)} · ${money(g.top_class_revenue)}` : "-");
+            }
+            row.push(shards);
+            table.appendChild(tableRow(row));
+        });
+    }
+
+    async function loadSales() {
+        const params = new URLSearchParams({group_by: document.getElementById("salesGroupBy").value});
+        const from = document.getElementById("salesFrom").value;
+        const to = document.getElementById("salesTo").value;
+        if (from) params.set("date_from", from);
+        if (to) params.set("date_to", to);
+        if (from && to && from > to) {
+            salesResult.hidden = true;
+            salesStatus.textContent = "Дата початку пізніша за дату кінця.";
+            return;
+        }
+
+        salesStatus.textContent = "Рахуємо продажі на всіх шардах...";
+        try {
+            const response = await fetch(`/api/analytics/sales?${params.toString()}`);
+            if (response.status === 501) {
+                throw new Error("not configured");
+            }
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            if (!data.total_orders) {
+                salesResult.hidden = true;
+                salesStatus.textContent = "Продажів за період немає. Якщо колекція порожня, запустіть " +
+                    "python scripts/generate_sales.py --drop";
+                return;
+            }
+            renderSalesSummary(data);
+            renderSalesChart(data);
+            renderSalesShards(data);
+            renderSalesTable(data);
+            renderNative(data, "salesNativePlan");
+            salesResult.hidden = false;
+            salesStatus.textContent = "";
+        } catch (error) {
+            console.error("Помилка статистики продажів:", error);
+            salesResult.hidden = true;
+            salesStatus.textContent = "Не вдалося отримати статистику продажів. Перевірте сервер.";
+        }
+    }
+
+    salesForm.addEventListener("submit", event => {
+        event.preventDefault();
+        loadSales();
+    });
+    // результат завжди відповідає вибраним фільтрам: зміна групування або дат одразу перераховує
+    ["salesGroupBy", "salesFrom", "salesTo"].forEach(id =>
+        document.getElementById(id).addEventListener("change", loadSales));
+    ["groupBy", "analyticsInStock", "analyticsPrescription"].forEach(id =>
+        document.getElementById(id).addEventListener("change", loadAnalytics));
     // =========================================================== повнотекстовий пошук (етап 15)
 
     const fullTextForm = document.getElementById("fullTextForm");
