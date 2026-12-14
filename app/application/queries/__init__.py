@@ -1,6 +1,7 @@
 from app.application.queries.get_analogues_handler import GetAnaloguesHandler
 from app.application.queries.get_medicine_card_handler import GetMedicineCardHandler
 from app.application.queries.get_medicine_facets_handler import GetMedicineFacetsHandler
+from app.application.queries.get_sales_stats_handler import GetSalesStatsHandler
 from app.application.queries.get_shard_stats_handler import GetShardStatsHandler
 from app.application.queries.get_stats_handler import GetStatsHandler
 from app.application.queries.list_medicines_handler import ListMedicinesHandler
@@ -8,5 +9,5 @@ from app.application.queries.search_medicines_handler import SearchMedicinesHand
 
 __all__ = [
     "GetAnaloguesHandler", "GetMedicineCardHandler", "GetMedicineFacetsHandler",
-    "GetShardStatsHandler", "GetStatsHandler", "ListMedicinesHandler", "SearchMedicinesHandler",
+    "GetSalesStatsHandler", "GetShardStatsHandler", "GetStatsHandler", "ListMedicinesHandler", "SearchMedicinesHandler",
 ]

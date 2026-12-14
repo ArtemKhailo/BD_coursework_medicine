@@ -64,7 +64,10 @@ def create_app(config_path: str = "config.yaml") -> FastAPI:
     app.include_router(controller.router)
 
     # Етап 14: статистика з усіх шард (map-reduce)
-    analytics = AnalyticsController(get_shard_stats=container.get_shard_stats_handler())
+    analytics = AnalyticsController(
+        get_shard_stats=container.get_shard_stats_handler(),
+        get_sales_stats=container.get_sales_stats_handler(),   # статистика продажів за датами
+    )
     app.include_router(analytics.router)
 
     # Етап 15: повнотекстовий пошук із кешуванням
