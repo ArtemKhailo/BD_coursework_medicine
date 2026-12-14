@@ -17,6 +17,7 @@ class MongoSettings:
     uri: str = "mongodb://localhost:27017"   # адреса mongos
     database: str = "medicine"
     repository: str = "driver"               # driver (PyMongo) або odm (Beanie, етап 17)
+    timeout_ms: int = 5000                   # граничний час операції (етап 21): сайт не «висить»
 
 
 @dataclass
@@ -61,7 +62,7 @@ class LoggingSettings:
     slow_request_ms: int = 1000     # повільніший HTTP-запит пишеться як WARNING
     # Рівні окремих логерів бібліотек, щоб вони не засмічували журнал
     loggers: dict = field(default_factory=lambda: {
-        "uvicorn.access": "WARNING", "pymongo": "WARNING", "elastic_transport": "WARNING",
+        "uvicorn.access": "WARNING", "pymongo": "WARNING", "elastic_transport": "ERROR",
         "httpx": "WARNING", "neo4j": "WARNING", "aio_pika": "WARNING", "aiormq": "WARNING",
         "watchfiles": "WARNING", "beanie": "WARNING",
     })
@@ -83,6 +84,7 @@ ENV_OVERRIDES: dict[str, tuple[str, str]] = {
     "MONGO_URI": ("mongo", "uri"),
     "MONGO_DATABASE": ("mongo", "database"),
     "MONGO_REPOSITORY": ("mongo", "repository"),
+    "MONGO_TIMEOUT_MS": ("mongo", "timeout_ms"),
     "ELASTIC_URL": ("elastic", "url"),
     "NEO4J_URI": ("neo4j", "uri"),
     "NEO4J_USER": ("neo4j", "user"),

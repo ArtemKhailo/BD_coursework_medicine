@@ -12,10 +12,12 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
 from app.infrastructure.config.container import Container
+from app.infrastructure.observability.db_errors import database_error_handler, database_errors
 from app.infrastructure.observability.request_logging import RequestLoggingMiddleware
 from app.infrastructure.settings import load_settings
 from app.presentation.rest.analytics_controller import AnalyticsController
 from app.presentation.rest.logs_controller import LogsController
+from app.presentation.rest.system_controller import SystemController
 from app.presentation.rest.medicine_controller import MedicineController
 from app.presentation.rest.search_controller import SearchController
 
@@ -54,6 +56,10 @@ def create_app(config_path: str = "config.yaml") -> FastAPI:
     # Етап 19: рядок журналу на кожен HTTP-запит, request_id, ERROR для необроблених винятків
     app.add_middleware(RequestLoggingMiddleware, slow_request_ms=settings.logging.slow_request_ms)
 
+    # Етап 21: недоступна MongoDB або шарда - відповідь 503 з поясненням, а не 500
+    for error_type in database_errors():
+        app.add_exception_handler(error_type, database_error_handler)
+
     unavailable = UnavailableHandler()
 
     # Каталог препаратів
@@ -86,6 +92,9 @@ def create_app(config_path: str = "config.yaml") -> FastAPI:
         set_log_level=container.set_log_level_handler(),
     )
     app.include_router(logs.router)
+
+    # Етап 21: стан усіх компонентів для вкладки «Стан системи»
+    app.include_router(SystemController(get_system_health=container.system_health).router)
 
     # Головна сторінка каталогу
     @app.get("/", include_in_schema=False)

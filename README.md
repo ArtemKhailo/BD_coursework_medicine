@@ -624,6 +624,28 @@ logging:
 | `app/presentation/rest/logs_controller.py` | REST і SSE для журналу |
 | `tests/unit/test_logging.py` | 12 тестів |
 
+### 10. Етап 21: аналіз ризиків і відновлення
+
+Повний опис збоїв, наслідків і команд відновлення - `docs/risk_analysis.md`.
+
+* Вкладка **«Стан системи»** і `GET /api/system/health`: mongos, сервер конфігурації, кожна шарда
+  з вузлами replica set, Elasticsearch, Redis; для компонента, що не працює, - наслідки і як відновити.
+  Банер під заголовком сайту з'являється на будь-якій вкладці.
+* Недоступна база або шарда - відповідь 503 з поясненням (не 500); ліміт часу `mongo.timeout_ms`.
+* Статистика по шардах і продажі при недоступній шарді показують неповний результат з переліком шард.
+* Застосунок стартує і без MongoDB: ODM підключиться у фоні.
+* Реплікація shard1rs (3 вузли) і автоматичне перемикання primary:
+
+```
+docker compose -f docker/docker-compose.mongo.yml -f docker/docker-compose.mongo.scale.yml \
+               -f docker/docker-compose.mongo.replica.yml up -d
+docker stop mongo-shard1        # primary переїжджає на mongo-shard1b / mongo-shard1c
+docker start mongo-shard1       # вузол повертається як SECONDARY
+```
+
+* Запис під час відключення шарди без втрат: `python scripts/shard_outage_test.py --duration 90`,
+  під час роботи `docker stop mongo-shard2`, потім `docker start mongo-shard2` - «Втрачено: 0».
+
 ## Статус
 
 - [x] Скелет каталогів і класи всіх шарів (domain, application, infrastructure, presentation, workers)

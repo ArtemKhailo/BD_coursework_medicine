@@ -64,7 +64,9 @@ class SalesStatsResult(BaseModel):
     lookup_ms: float = 0.0
     map_ms: float = 0.0
     reduce_ms: float = 0.0
-    matches_native: bool
+    matches_native: bool | None
     groups: list[SalesStatsDto] = Field(default_factory=list)
     shards: list[SalesShardDto] = Field(default_factory=list)
-    native: NativeAggregationDto
+    native: NativeAggregationDto | None = None
+    complete: bool = True              # False - частина шард недоступна (етап 21)
+    unavailable_shards: list[str] = Field(default_factory=list)

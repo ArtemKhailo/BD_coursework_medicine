@@ -41,10 +41,18 @@ class GetSalesStatsHandler(GetSalesStats):
         partitions = await self._analytics.partitions()
         lookup_ms = (time.perf_counter() - started) * 1000
 
-        partials = await asyncio.gather(*(
+        # Етап 21: недоступна шарда не ламає весь запит - результат позначається як неповний.
+        outcomes = await asyncio.gather(*(
             self._analytics.map_partition(p, query.group_by, query.date_from, query.date_to)
             for p in partitions
-        ))
+        ), return_exceptions=True)
+        partials = [o for o in outcomes if not isinstance(o, BaseException)]
+        unavailable = [p.shard for p, o in zip(partitions, outcomes) if isinstance(o, BaseException)]
+        if not partials:
+            raise next(o for o in outcomes if isinstance(o, BaseException))
+        for shard, error in ((p.shard, o) for p, o in zip(partitions, outcomes) if isinstance(o, BaseException)):
+            logger.warning("Шарда %s недоступна, статистика продажів неповна: %s", shard,
+                           str(error).split(",")[0])
         map_ms = max((p.elapsed_ms for p in partials), default=0.0)
         for p in partials:
             logger.debug("map продажів %s: %d продажів, %d груп, %.1f мс", p.shard, p.orders,
@@ -54,12 +62,16 @@ class GetSalesStatsHandler(GetSalesStats):
         groups = self._reducer.reduce(list(partials), query.group_by)
         reduce_ms = (time.perf_counter() - started) * 1000
 
-        native = await self._analytics.aggregate(query.group_by, query.date_from, query.date_to)
-        matches = self._reducer.same_result(groups, native.groups)
-        logger.info("Статистика продажів (%s, %s - %s): %d продажів, %d груп, %d шард, "
-                    "map-reduce %.1f мс, результати %s", query.group_by, query.date_from or "...",
+        native, matches = None, None
+        if not unavailable:    # вбудована агрегація потребує всіх шард
+            native = await self._analytics.aggregate(query.group_by, query.date_from, query.date_to)
+            matches = self._reducer.same_result(groups, native.groups)
+        logger.info("Статистика продажів (%s, %s - %s): %d продажів, %d груп, %d з %d шард, "
+                    "map-reduce %.1f мс, %s", query.group_by, query.date_from or "...",
                     query.date_to or "...", sum(g.orders for g in groups), len(groups), len(partials),
-                    lookup_ms + map_ms + reduce_ms, "збігаються" if matches else "РІЗНЯТЬСЯ")
+                    len(partitions), lookup_ms + map_ms + reduce_ms,
+                    "результати збігаються" if matches else "РІЗНЯТЬСЯ" if matches is False
+                    else "без перевірки (неповний результат)")
 
         shards = []
         for p in partials:
@@ -86,9 +98,11 @@ class GetSalesStatsHandler(GetSalesStats):
             matches_native=matches,
             groups=[_stats_dto(g) for g in groups],
             shards=shards,
-            native=NativeAggregationDto(
+            native=None if native is None else NativeAggregationDto(
                 elapsed_ms=round(native.elapsed_ms, 1), shards=native.shards,
                 merger=native.merger, shards_part=native.shards_part,
                 merger_part=native.merger_part,
             ),
+            complete=not unavailable,
+            unavailable_shards=unavailable,
         )

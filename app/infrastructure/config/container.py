@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 from pymongo import AsyncMongoClient
@@ -28,6 +29,7 @@ from app.application.queries import (
     GetSalesStatsHandler,
     GetShardStatsHandler,
     GetStatsHandler,
+    GetSystemHealthHandler,
     ListMedicinesHandler,
     SearchLogsHandler,
     SearchMedicinesHandler,
@@ -40,7 +42,9 @@ from app.domain.services.sales_reducer import SalesReducer
 from app.domain.services.stats_reducer import StatsReducer
 from app.infrastructure.settings import Settings
 from app.infrastructure.messaging import QueueAdapter
-from app.infrastructure.observability import MongoCommandLogger, MongoMetricsAdapter, setup_logging
+from app.infrastructure.observability import (
+    ElasticHealthProbe, MongoCommandLogger, MongoHealthProbe, MongoMetricsAdapter, RedisHealthProbe, setup_logging,
+)
 
 from app.infrastructure.persistence import (
     MongoDocumentAdapter,
@@ -62,7 +66,10 @@ class Container:
         self.log_store = setup_logging(settings.logging)
 
         # MongoDB; слухач пише кожну команду в журнал на рівні DEBUG
+        # timeoutMS (етап 21): жодна операція не чекає довше за mongo.timeout_ms,
+        # тож при недоступній шарді сторінка отримує 503, а не «висить».
         self._mongo_client = AsyncMongoClient(settings.mongo.uri, serverSelectionTimeoutMS=3000,
+                                              timeoutMS=settings.mongo.timeout_ms,
                                               event_listeners=[MongoCommandLogger()])
 
         self.documents: DocumentRepository = self._document_repository(settings)
@@ -74,7 +81,8 @@ class Container:
         self.sales_analytics = MongoSalesAnalyticsAdapter(self._mongo_client, settings.mongo.database)
 
         # Elasticsearch
-        self._elastic_client = AsyncElasticsearch(settings.elastic.url,request_timeout=30)
+        # одна повторна спроба і 10 с замість 3 спроб по 30 с: недоступний пошук видно одразу
+        self._elastic_client = AsyncElasticsearch(settings.elastic.url, request_timeout=10, max_retries=1)
 
         self.search_index = SearchIndexAdapter(self._elastic_client, settings.elastic.index)
 
@@ -85,6 +93,14 @@ class Container:
 
         # Метрики пошукових запитів
         self.metrics = MongoMetricsAdapter(self._mongo_client, settings.mongo.database)
+
+        # Стан системи (етап 21): один обробник, щоб він пам'ятав попередній стан компонентів
+        self.system_health = GetSystemHealthHandler([
+            MongoHealthProbe(self._mongo_client, settings.mongo.database),
+            ElasticHealthProbe(self._elastic_client),
+            RedisHealthProbe(self._redis_client),
+        ])
+        self._init_task: asyncio.Task | None = None
 
         # Компоненти, які ще не реалізовано
         self.graph: Neo4jGraphAdapter | None = None
@@ -122,13 +138,32 @@ class Container:
         """
         init = getattr(self.documents, "init", None)
         if init is not None:
-            await init()
+            try:
+                await init()
+            except Exception as exc:  # noqa: BLE001 - MongoDB ще не запущена
+                # Етап 21: застосунок стартує і без MongoDB; ODM підключиться, щойно вона з'явиться.
+                logger.error("ODM не підключено, MongoDB недоступна (%s). Повтор кожні 5 с",
+                             str(exc).split(",")[0])
+                self._init_task = asyncio.create_task(self._retry_init(init))
         logger.info("Застосунок запущено: DocumentRepository = %s, рівень логування %s, файл %s",
                     type(self.documents).__name__, self.log_store.get_level(),
                     self.settings.logging.file or "-")
 
+    @staticmethod
+    async def _retry_init(init) -> None:
+        while True:
+            await asyncio.sleep(5)
+            try:
+                await init()
+            except Exception:  # noqa: BLE001
+                continue
+            logger.info("ODM підключено: MongoDB знову доступна")
+            return
+
     async def close(self) -> None:
         """Закриває всі з'єднання зі сховищами."""
+        if self._init_task is not None:
+            self._init_task.cancel()
 
         try:
             await self._elastic_client.close()

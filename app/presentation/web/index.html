@@ -314,6 +314,97 @@
             color: #176c82;
         }
 
+        /* Стан системи (етап 21) */
+
+        .health-banner {
+            background: #fef3c7;
+            border-bottom: 1px solid #f59e0b;
+            color: #78350f;
+            padding: 10px 24px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .health-banner.down {
+            background: #fee2e2;
+            border-color: #dc2626;
+            color: #7f1d1d;
+        }
+
+        .health-overall {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 15px;
+        }
+
+        .health-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 14px;
+            margin-top: 16px;
+        }
+
+        .health-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-left: 6px solid #16a34a;
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+
+        .health-card.degraded { border-left-color: #f59e0b; }
+        .health-card.down { border-left-color: #dc2626; background: #fffafa; }
+
+        .health-card h3 {
+            margin: 0 0 4px;
+            font-size: 17px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .health-badge {
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 999px;
+            padding: 2px 10px;
+            color: white;
+            background: #16a34a;
+        }
+
+        .health-badge.degraded { background: #d97706; }
+        .health-badge.down { background: #dc2626; }
+
+        .health-meta {
+            color: #64748b;
+            font-size: 13px;
+            margin: 2px 0;
+        }
+
+        .health-members {
+            margin: 8px 0 0;
+            padding: 0;
+            list-style: none;
+            font-size: 13px;
+        }
+
+        .health-members li::before {
+            content: "●";
+            margin-right: 6px;
+            color: #16a34a;
+        }
+
+        .health-members li.off::before { color: #dc2626; }
+
+        .health-risk {
+            margin-top: 10px;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+
+        .health-risk div { margin-top: 4px; }
+
         /* Логи (етап 19) */
 
         .log-toolbar {
@@ -674,8 +765,11 @@
         <button type="button" class="tab" data-view="analyticsView">Аналітика по шардах</button>
         <button type="button" class="tab" data-view="searchView">Повнотекстовий пошук</button>
         <button type="button" class="tab" data-view="logsView">Логи</button>
+        <button type="button" class="tab" data-view="healthView">Стан системи</button>
     </nav>
 </header>
+
+<div class="health-banner" id="healthBanner" hidden></div>
 
 <main>
 <div id="catalogView">
@@ -1008,6 +1102,20 @@
     </div>
 </div>
 
+<!-- Етап 21: стан компонентів, наслідки збоїв і порядок відновлення -->
+<div id="healthView" hidden>
+    <section class="panel">
+        <h2>Стан системи</h2>
+        <p class="hint">
+            Перевірка кожні 3 секунди: mongos, сервер конфігурації, кожна шарда (з вузлами replica set),
+            Elasticsearch і Redis. Для компонента, що не працює, показано, що втрачає користувач,
+            що працює далі і як відновити систему.
+        </p>
+        <div class="health-overall" id="healthOverall"></div>
+    </section>
+    <div class="health-grid" id="healthGrid"></div>
+</div>
+
 <!-- Етап 19: журнал застосунку з живим потоком -->
 <div id="logsView" hidden>
     <section class="panel">
@@ -1134,6 +1242,20 @@
 
     const numberFormat = new Intl.NumberFormat("uk-UA");
 
+    // Помилка API з поясненням сервера (етап 21): 503 - «база тимчасово недоступна» тощо
+    async function apiError(response) {
+        let detail = "";
+        try {
+            const body = await response.json();
+            detail = typeof body.detail === "string" ? body.detail : "";
+        } catch (ignored) {
+            detail = "";
+        }
+        const error = new Error(`HTTP ${response.status}`);
+        error.userMessage = detail || null;
+        return error;
+    }
+
     function formatPrice(value) {
         return `${Number(value).toFixed(2)} грн`;
     }
@@ -1157,7 +1279,7 @@
         );
 
         if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
+            throw await apiError(response);
         }
 
         return response.json();
@@ -1349,7 +1471,7 @@
             );
 
             if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+                throw await apiError(response);
             }
 
             const data = await response.json();
@@ -1461,7 +1583,7 @@
             console.error("Помилка завантаження:", error);
 
             container.replaceChildren();
-            status.textContent =
+            status.textContent = error.userMessage ||
                 "Не вдалося отримати дані з API. Перевірте підключення до сервера.";
 
             document.getElementById("totalCount").textContent = "";
@@ -1567,7 +1689,7 @@
             );
 
             if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+                throw await apiError(response);
             }
 
             const data = await response.json();
@@ -1675,7 +1797,7 @@
                 error
             );
 
-            detailStatus.textContent =
+            detailStatus.textContent = error.userMessage ||
                 "Не вдалося завантажити інформацію про препарат.";
         }
     }
@@ -1768,7 +1890,7 @@
     tabs.forEach(tab => {
         tab.addEventListener("click", () => {
             tabs.forEach(t => t.classList.toggle("active", t === tab));
-            ["catalogView", "analyticsView", "searchView", "logsView"].forEach(id => {
+            ["catalogView", "analyticsView", "searchView", "logsView", "healthView"].forEach(id => {
                 document.getElementById(id).hidden = id !== tab.dataset.view;
             });
 
@@ -1777,6 +1899,11 @@
                 loadAnalytics();
                 loadSales();
             }
+            if (tab.dataset.view === "healthView") {
+                openHealth();
+            } else {
+                closeHealth();
+            }
             if (tab.dataset.view === "logsView") {
                 openLogs();
             } else {
@@ -1784,6 +1911,115 @@
             }
         });
     });
+
+
+    // =========================================================== стан системи (етап 21)
+
+    const HEALTH_LABEL = {ok: "працює", degraded: "частково", down: "недоступний"};
+    const KIND_LABEL = {router: "маршрутизатор MongoDB", config: "сервер конфігурації", shard: "шарда MongoDB",
+                        search: "повнотекстовий пошук", cache: "кеш"};
+    const healthBanner = document.getElementById("healthBanner");
+    let healthTimer = null;
+
+    async function fetchHealth() {
+        const response = await fetch("/api/system/health");
+        if (!response.ok) {
+            throw await apiError(response);
+        }
+        return response.json();
+    }
+
+    function updateBanner(data) {
+        if (!data || data.status === "ok") {
+            healthBanner.hidden = true;
+            return;
+        }
+        healthBanner.hidden = false;
+        healthBanner.className = `health-banner ${data.status}`;
+        healthBanner.textContent = `⚠ ${data.summary}. Частина функцій може не працювати - ` +
+            "натисніть, щоб відкрити «Стан системи».";
+    }
+
+    function healthCard(c) {
+        const card = el("article", `health-card ${c.status}`);
+        const title = el("h3", null, c.name);
+        title.appendChild(el("span", `health-badge ${c.status}`, HEALTH_LABEL[c.status] || c.status));
+        card.appendChild(title);
+        const meta = [KIND_LABEL[c.kind] || c.kind];
+        if (c.latency_ms !== null && c.latency_ms !== undefined) {
+            meta.push(`відповідь ${ms(c.latency_ms)}`);
+        }
+        card.appendChild(el("p", "health-meta", meta.join(" · ")));
+        if (c.detail) {
+            card.appendChild(el("p", "health-meta", c.detail));
+        }
+        if (c.members.length) {
+            const list = el("ul", "health-members");
+            c.members.forEach(m => {
+                const role = {primary: "PRIMARY", secondary: "SECONDARY"}[m.role] || "недоступний";
+                const ping = m.ping_ms !== null && m.ping_ms !== undefined ? `, ${m.ping_ms} мс` : "";
+                list.appendChild(el("li", m.ok ? "" : "off", `${m.host} - ${m.ok ? role : "не відповідає"}${ping}`));
+            });
+            card.appendChild(list);
+        }
+        if (c.impact) {
+            const risk = el("div", "health-risk");
+            [["Що не працює", c.impact], ["Що працює далі", c.still_works],
+             ["Як відновити", c.recovery], ["Дані", c.data_loss]].forEach(([label, text]) => {
+                const row = el("div");
+                row.append(el("strong", null, `${label}: `), document.createTextNode(text));
+                risk.appendChild(row);
+            });
+            card.appendChild(risk);
+        }
+        return card;
+    }
+
+    async function refreshHealth() {
+        const overall = document.getElementById("healthOverall");
+        const grid = document.getElementById("healthGrid");
+        try {
+            const data = await fetchHealth();
+            updateBanner(data);
+            overall.replaceChildren(
+                el("span", `health-badge ${data.status}`, HEALTH_LABEL[data.status] || data.status),
+                el("span", null, data.summary),
+                el("span", "health-meta", `перевірено о ${new Date(data.checked_at).toLocaleTimeString("uk-UA")} ` +
+                                          `за ${ms(data.elapsed_ms)}`),
+            );
+            grid.replaceChildren(...data.components.map(healthCard));
+        } catch (error) {
+            overall.replaceChildren(el("span", "health-badge down", "API"),
+                                    el("span", null, "Сервер застосунку не відповідає."));
+            grid.replaceChildren();
+        }
+    }
+
+    function openHealth() {
+        refreshHealth();
+        clearInterval(healthTimer);
+        healthTimer = setInterval(refreshHealth, 3000);
+    }
+
+    function closeHealth() {
+        clearInterval(healthTimer);
+        healthTimer = null;
+    }
+
+    healthBanner.addEventListener("click", () => {
+        document.querySelector('.tab[data-view="healthView"]').click();
+    });
+
+    // Банер видно на будь-якій вкладці: перевірка кожні 15 с
+    async function pollBanner() {
+        try {
+            updateBanner(await fetchHealth());
+        } catch (error) {
+            updateBanner({status: "down", summary: "Сервер застосунку не відповідає"});
+        }
+    }
+    pollBanner();
+    setInterval(pollBanner, 15000);
 
     // =========================================================== журнал (етап 19)
 
@@ -1863,7 +2099,7 @@
         try {
             const response = await fetch(`/api/logs?${params.toString()}`);
             if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+                throw await apiError(response);
             }
             const data = await response.json();
             logServerLevel.value = data.level;
@@ -1943,7 +2179,7 @@
                 body: JSON.stringify({level: logServerLevel.value}),
             });
             if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+                throw await apiError(response);
             }
         } catch (error) {
             console.error("Не вдалося змінити рівень:", error);
@@ -2003,7 +2239,7 @@
             ["Груп у результаті", String(data.groups.length)],
             ["Map-reduce у застосунку", ms(data.map_reduce_ms),
              `метадані ${ms(data.lookup_ms)} + map ${ms(data.map_ms)} + reduce ${ms(data.reduce_ms)}`],
-            ["Вбудована агрегація", ms(data.native.elapsed_ms)],
+            ["Вбудована агрегація", data.native ? ms(data.native.elapsed_ms) : "-"],
         ];
 
         items.forEach(([label, value, note]) => {
@@ -2018,13 +2254,18 @@
         const check = el("div", "stat");
         check.append(
             el("div", "stat-label", "Результати двох способів"),
-            el("div", `stat-value ${data.matches_native ? "ok" : "bad"}`,
-               data.matches_native ? "збігаються" : "різняться")
+            el("div", `stat-value ${data.matches_native === null ? "" : data.matches_native ? "ok" : "bad"}`,
+               data.matches_native === null ? "не перевірено" : data.matches_native ? "збігаються" : "різняться")
         );
         summary.appendChild(check);
 
         const notice = document.getElementById("analyticsNotice");
         notice.replaceChildren();
+        if (data.complete === false) {
+            notice.appendChild(el("div", "notice",
+                `Недоступні шарди: ${data.unavailable_shards.join(", ")}. Показано результат з решти шард, ` +
+                "тому він неповний; вбудовану агрегацію не виконано. Стан - на вкладці «Стан системи»."));
+        }
         if (!data.sharded) {
             notice.appendChild(el("div", "notice",
                 "Колекція в цій базі не шардована (наприклад, MongoDB Atlas), тому map виконано " +
@@ -2115,6 +2356,11 @@
         const plan = document.getElementById(planId);
         plan.replaceChildren();
         const n = data.native;
+        if (!n) {
+            plan.appendChild(el("div", null, "Вбудовану агрегацію не виконано: вона потребує всіх шард, " +
+                `а недоступні ${(data.unavailable_shards || []).join(", ")}.`));
+            return;
+        }
 
         const line = (label, value) => {
             const p = el("div");
@@ -2166,7 +2412,7 @@
         try {
             const response = await fetch(`/api/analytics/stats?${params.toString()}`);
             if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+                throw await apiError(response);
             }
             const data = await response.json();
 
@@ -2180,7 +2426,7 @@
         } catch (error) {
             console.error("Помилка аналітики:", error);
             analyticsResult.hidden = true;
-            analyticsStatus.textContent = "Не вдалося виконати запит. Перевірте підключення до сервера.";
+            analyticsStatus.textContent = error.userMessage || "Не вдалося виконати запит. Перевірте підключення до сервера.";
         }
     }
 
@@ -2248,7 +2494,7 @@
         }
         items.push(["Map-reduce у застосунку", ms(data.map_reduce_ms),
                     `метадані ${ms(data.lookup_ms)} + map ${ms(data.map_ms)} + reduce ${ms(data.reduce_ms)}`]);
-        items.push(["Вбудована агрегація", ms(data.native.elapsed_ms)]);
+        items.push(["Вбудована агрегація", data.native ? ms(data.native.elapsed_ms) : "-"]);
 
         items.forEach(([label, value, note]) => {
             const card = el("div", "stat");
@@ -2262,8 +2508,8 @@
         const check = el("div", "stat");
         check.append(
             el("div", "stat-label", "Результати двох способів"),
-            el("div", `stat-value ${data.matches_native ? "ok" : "bad"}`,
-               data.matches_native ? "збігаються" : "різняться")
+            el("div", `stat-value ${data.matches_native === null ? "" : data.matches_native ? "ok" : "bad"}`,
+               data.matches_native === null ? "не перевірено" : data.matches_native ? "збігаються" : "різняться")
         );
         summary.appendChild(check);
     }
@@ -2428,7 +2674,7 @@
                 throw new Error("not configured");
             }
             if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+                throw await apiError(response);
             }
             const data = await response.json();
             if (!data.total_orders) {
@@ -2443,11 +2689,12 @@
             renderSalesTable(data);
             renderNative(data, "salesNativePlan");
             salesResult.hidden = false;
-            salesStatus.textContent = "";
+            salesStatus.textContent = data.complete === false
+                ? `Недоступні шарди: ${data.unavailable_shards.join(", ")} - результат неповний.` : "";
         } catch (error) {
             console.error("Помилка статистики продажів:", error);
             salesResult.hidden = true;
-            salesStatus.textContent = "Не вдалося отримати статистику продажів. Перевірте сервер.";
+            salesStatus.textContent = error.userMessage || "Не вдалося отримати статистику продажів. Перевірте сервер.";
         }
     }
 
@@ -2560,14 +2807,14 @@
         fullTextStatus.textContent = "Виконується пошук...";
         try {
             const response = await fetch(`/api/search?${params.toString()}`);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            if (!response.ok) throw await apiError(response);
             const data = await response.json();
             if (request !== fullTextRequest) return;
             renderFullText(data);
         } catch (error) {
             if (request !== fullTextRequest) return;
             console.error("Помилка повнотекстового пошуку:", error);
-            fullTextStatus.textContent = `Не вдалося виконати пошук (${error.message}). Перевірте сервер та Elasticsearch.`;
+            fullTextStatus.textContent = error.userMessage || `Не вдалося виконати пошук (${error.message}). Перевірте сервер та Elasticsearch.`;
         } finally {
             if (request === fullTextRequest) fullTextSubmit.disabled = false;
         }
