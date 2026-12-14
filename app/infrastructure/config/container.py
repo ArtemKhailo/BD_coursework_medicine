@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from pymongo import AsyncMongoClient
 from elasticsearch import AsyncElasticsearch
 from redis.asyncio import Redis
@@ -29,6 +31,7 @@ from app.application.queries import (
     SearchMedicinesHandler,
 )
 
+from app.domain.ports.outbound import DocumentRepository
 from app.domain.services.query_normalizer import QueryNormalizer
 from app.domain.services.sales_reducer import SalesReducer
 from app.domain.services.stats_reducer import StatsReducer
@@ -45,6 +48,9 @@ from app.infrastructure.persistence import (
     SearchIndexAdapter,
 )
 
+logger = logging.getLogger(__name__)
+
+
 class Container:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -52,7 +58,7 @@ class Container:
         # MongoDB
         self._mongo_client = AsyncMongoClient(settings.mongo.uri, serverSelectionTimeoutMS=3000)
 
-        self.documents: MongoDocumentAdapter = MongoDocumentAdapter(self._mongo_client, settings.mongo.database,)
+        self.documents: DocumentRepository = self._document_repository(settings)
 
         # Аналітика по шардах
         self.shard_analytics: MongoShardAnalyticsAdapter = (MongoShardAnalyticsAdapter(self._mongo_client,settings.mongo.database,))
@@ -77,14 +83,30 @@ class Container:
         self.graph: Neo4jGraphAdapter | None = None
         self.queue: QueueAdapter | None = None
 
+    def _document_repository(self, settings: Settings) -> DocumentRepository:
+        """Реалізація порту DocumentRepository: PyMongo-драйвер або ODM Beanie (етап 17)."""
+        kind = settings.mongo.repository.strip().lower()
+        if kind == "driver":
+            return MongoDocumentAdapter(self._mongo_client, settings.mongo.database)
+        if kind == "odm":
+            # Імпорт тут, а не на початку модуля: beanie потрібен лише для цього режиму.
+            from app.infrastructure.persistence.odm import BeanieDocumentAdapter
+            return BeanieDocumentAdapter(self._mongo_client, settings.mongo.database)
+        raise ValueError(f"mongo.repository: очікується driver або odm, отримано {kind!r}")
+
     async def start(self) -> None:
         """Підготовка застосунку до роботи.
 
         MongoDB та Elasticsearch наповнюються окремими
         скриптами завантаження даних.
 
-        Клієнти відкривають з'єднання під час звернення.
+        Клієнти відкривають з'єднання під час звернення. ODM-модель Beanie
+        прив'язується до бази тут, бо для цього потрібне з'єднання з MongoDB.
         """
+        init = getattr(self.documents, "init", None)
+        if init is not None:
+            await init()
+        logger.info("DocumentRepository: %s", type(self.documents).__name__)
 
     async def close(self) -> None:
         """Закриває всі з'єднання зі сховищами."""

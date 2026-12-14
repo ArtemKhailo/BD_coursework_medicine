@@ -2,6 +2,7 @@ fastapi
 uvicorn[standard]
 pydantic
 pymongo>=4.13,<5
+beanie>=2,<3
 elasticsearch[async]>=8.19,<9
 neo4j
 redis>=5,<7

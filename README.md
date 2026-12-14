@@ -545,6 +545,38 @@ python -m pytest tests -q
   навіть якщо основні дані було змінено.
 
 
+### 8. Етап 17: ORM-механізм (ODM Beanie)
+
+Для MongoDB ORM-механізм - це ODM (Object-Document Mapper). Використано
+[Beanie](https://beanie-odm.dev): документ колекції `medicines` описано класом
+`MedicineDocument` (Pydantic-модель), запити будуються з його полів
+(`MedicineDocument.price <= 300`), а типи перевіряються під час читання і запису.
+
+```
+pip install -r requirements.txt                          # додано beanie
+# config.yaml: mongo.repository: odm   (або змінна середовища MONGO_REPOSITORY=odm)
+python -m uvicorn app.main:create_app --factory --reload # у лозі: DocumentRepository: BeanieDocumentAdapter
+python scripts/bench_orm.py                              # драйвер проти ODM, results/orm/bench_orm.csv
+python -m pytest tests/unit/test_orm.py tests/integration/test_orm.py -v
+```
+
+`BeanieDocumentAdapter` реалізує той самий порт `DocumentRepository`, що й
+`MongoDocumentAdapter`, тому домен, обробники і контролери не змінювалися: адаптер вибирає
+`Container` за параметром `mongo.repository` (`driver` за замовчуванням або `odm`).
+Обидва адаптери пишуть однакові документи і працюють з тими самими даними.
+
+| Файл | Що містить |
+|---|---|
+| `app/infrastructure/persistence/odm/medicine_document.py` | ODM-модель, мапінг у сутність `Medicine` і назад |
+| `app/infrastructure/persistence/odm/beanie_document_adapter.py` | адаптер порту на Beanie |
+| `app/infrastructure/config/container.py` | вибір адаптера, `init_beanie` у `start()` |
+| `scripts/bench_orm.py` | порівняння швидкості драйвера і ODM |
+| `tests/unit/test_orm.py`, `tests/integration/test_orm.py` | мапінг і запити без сервера; однаковий набір перевірок для обох адаптерів на кластері |
+
+Шардінг, індекси і `explain` лишилися на драйвері: Beanie не має для них API. Зміна
+`therapeutic_class` (поля ключа шардінгу) виконується фільтром за повним ключем, а не
+`Document.set()`, який оновлює лише за `_id`.
+
 ## Статус
 
 - [x] Скелет каталогів і класи всіх шарів (domain, application, infrastructure, presentation, workers)

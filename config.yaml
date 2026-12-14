@@ -1,6 +1,7 @@
 mongo:
   uri: mongodb://localhost:27017
   database: medicine
+  repository: odm       # driver - PyMongo, odm - Beanie (етап 17)
 elastic:
   url: http://127.0.0.1:9200
   index: medicines
