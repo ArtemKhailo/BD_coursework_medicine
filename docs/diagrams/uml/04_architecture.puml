@@ -1,0 +1,60 @@
+@startuml
+title Архітектура системи: UI → Backend → Cache → DBs (станом на 14.12.2026)
+left to right direction
+skinparam shadowing false
+skinparam componentStyle rectangle
+
+rectangle "Браузер (index.html)" as UI #E3ECFB {
+  component "Каталог" as T1
+  component "Аналітика по шардах" as T2
+  component "Повнотекстовий пошук" as T3
+  component "Логи (живий потік)" as T4
+}
+
+rectangle "API-процес: FastAPI + uvicorn" as APP #E2F3E4 {
+  component "RequestLoggingMiddleware\n(через нього проходить кожен\nHTTP-запит; request_id)" as MW
+  component "MedicineController\n/api/medicines" as C1
+  component "AnalyticsController\n/api/analytics/stats, /sales" as C2
+  component "SearchController\n/api/search" as C3
+  component "LogsController\n/api/logs, /api/logs/stream" as C4
+  component "Обробники\n(шар Application)" as H
+  component "Вихідні порти\n(шар Domain)" as P
+  component "MemoryLogStore\n+ logs/app.log" as LOG
+}
+
+database "Redis\nкеш пошуку (TTL)" as REDIS
+database "Elasticsearch\nіндекс medicines" as ES
+rectangle "Кластер MongoDB" #FFF8E7 {
+  component "mongos :27017" as MONGOS
+  database "5 шард\nshard1rs ... shard5rs" as SHARDS
+}
+
+database "Neo4j\nграф аналогів" as NEO #F2F2F2
+queue "RabbitMQ" as MQ #F2F2F2
+component "generator" as GEN #F2F2F2
+component "ingest_worker" as IW #F2F2F2
+
+T1 --> C1 : REST
+T2 --> C2 : REST
+T3 --> C3 : REST
+C4 --> T4 : Server-Sent Events
+C1 --> H
+C2 --> H
+C3 --> H
+C4 ..> LOG
+MW ..> LOG : рядок INFO на кожен запит
+H --> P
+P --> REDIS : 1. кеш
+P --> ES : 2. текстовий пошук
+P --> MONGOS : 3. картки, статистика, CRUD
+MONGOS --> SHARDS
+P ..> NEO : аналоги
+GEN ..> MQ
+MQ ..> IW
+IW ..> MONGOS : пакетний запис
+
+note bottom of NEO
+  сірі елементи - каркас у коді,
+  ще не підключено
+end note
+@enduml

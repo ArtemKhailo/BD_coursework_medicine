@@ -1,0 +1,141 @@
+@startuml
+title Діаграма класів: інфраструктурний шар (станом на 14.12.2026)
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam class {
+  BackgroundColor<<adapter>> #FBE3E3
+  BorderColor<<adapter>> #B23A3A
+  BackgroundColor<<ODM document>> #FBE3E3
+  BorderColor<<ODM document>> #B23A3A
+  BackgroundColor<<composition root>> #F7D9D9
+  BorderColor<<composition root>> #8E2B2B
+  BackgroundColor<<каркас>> #F2F2F2
+  BorderColor<<каркас>> #9E9E9E
+  FontColor<<каркас>> #757575
+}
+
+package "Композиційний корінь" {
+  class Container <<composition root>> {
+    +start()
+    +stop()
+  }
+}
+
+package "Infrastructure" {
+  package "persistence" {
+    class MongoDocumentAdapter <<adapter>> {
+      MongoDB, драйвер PyMongo
+      --
+      +ensure_indexes()
+      +ensure_sharding()
+      +create() / find() / update() ...
+    }
+    class BeanieDocumentAdapter <<adapter>> {
+      MongoDB, ODM Beanie
+      --
+      +init()
+      +create() / find() / update() ...
+    }
+    class MedicineDocument <<ODM document>> {
+      +from_entity()
+      +to_entity()
+    }
+    class MongoShardAnalyticsAdapter <<adapter>> {
+      MongoDB, map по шардах
+      --
+      +partitions()
+      +map_partition()
+      +aggregate()
+    }
+    class MongoSalesAnalyticsAdapter <<adapter>> {
+      MongoDB, колекція sales
+      --
+      +partitions()
+      +map_partition()
+      +aggregate()
+    }
+    class SearchIndexAdapter <<adapter>> {
+      Elasticsearch
+    }
+    class RedisCacheAdapter <<adapter>> {
+      Redis
+    }
+    class Neo4jGraphAdapter <<каркас>> {
+      Neo4j
+    }
+  }
+  package "messaging" {
+    class QueueAdapter <<каркас>> {
+      RabbitMQ
+    }
+  }
+  package "observability" {
+    class MemoryLogStore <<adapter>> {
+      буфер журналу в пам'яті
+    }
+    class MongoMetricsAdapter <<adapter>> {
+      MongoDB: search_log, ingest_log
+    }
+    class RequestLoggingMiddleware {
+      +dispatch()
+    }
+    class MongoCommandLogger {
+      +started()
+      +succeeded()
+      +failed()
+    }
+    class RequestIdFilter {
+      +filter()
+    }
+  }
+}
+
+package "Domain: вихідні порти" {
+  interface DocumentRepository
+  interface ShardAnalytics
+  interface SalesAnalytics
+  interface SearchIndex
+  interface CacheStore
+  interface GraphRepository
+  interface QueuePublisher
+  interface LogStore
+  interface MetricsSink
+}
+
+MongoDocumentAdapter ..|> DocumentRepository
+BeanieDocumentAdapter ..|> DocumentRepository
+MongoShardAnalyticsAdapter ..|> ShardAnalytics
+MongoSalesAnalyticsAdapter ..|> SalesAnalytics
+SearchIndexAdapter ..|> SearchIndex
+RedisCacheAdapter ..|> CacheStore
+Neo4jGraphAdapter ..|> GraphRepository
+QueueAdapter ..|> QueuePublisher
+MemoryLogStore ..|> LogStore
+MongoMetricsAdapter ..|> MetricsSink
+
+BeanieDocumentAdapter --> MedicineDocument
+MongoSalesAnalyticsAdapter o-- MongoShardAnalyticsAdapter : діапазони шард
+RequestIdFilter ..> MemoryLogStore : request_id у записах
+
+Container ..> MongoDocumentAdapter : створює
+Container ..> BeanieDocumentAdapter : створює
+Container ..> MongoShardAnalyticsAdapter : створює
+Container ..> MongoSalesAnalyticsAdapter : створює
+Container ..> SearchIndexAdapter : створює
+Container ..> RedisCacheAdapter : створює
+Container ..> MemoryLogStore : створює
+Container ..> MongoMetricsAdapter : створює
+Container ..> MongoCommandLogger : створює
+
+note right of Container
+  mongo.repository у config.yaml
+  вибирає PyMongo або Beanie
+end note
+
+legend bottom
+  пунктир із трикутником - реалізація інтерфейсу
+  сірі класи - каркас у коді, ще не підключено
+endlegend
+@enduml

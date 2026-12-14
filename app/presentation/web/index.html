@@ -314,6 +314,87 @@
             color: #176c82;
         }
 
+        /* Логи (етап 19) */
+
+        .log-toolbar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+
+        .log-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-top: 14px;
+        }
+
+        .log-actions .secondary {
+            background: white;
+            color: #176c82;
+            border: 1px solid #176c82;
+        }
+
+        .log-live {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .log-live.on::before {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #16a34a;
+            margin-right: 6px;
+            animation: log-pulse 1.2s infinite;
+        }
+
+        @keyframes log-pulse {
+            50% { opacity: 0.3; }
+        }
+
+        .log-box {
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 10px;
+            padding: 12px 14px;
+            height: 520px;
+            overflow-y: auto;
+            font: 12.5px/1.55 Consolas, "Cascadia Mono", monospace;
+            margin-top: 14px;
+        }
+
+        .log-line {
+            white-space: pre-wrap;
+            word-break: break-word;
+            padding: 1px 0;
+        }
+
+        .log-line.fresh {
+            animation: log-fresh 1.5s ease-out;
+        }
+
+        @keyframes log-fresh {
+            from { background: rgba(148, 163, 184, 0.25); }
+            to { background: transparent; }
+        }
+
+        .log-time { color: #94a3b8; }
+        .log-logger { color: #7dd3fc; }
+        .log-rid { color: #a78bfa; cursor: pointer; }
+        .log-lvl { display: inline-block; width: 64px; font-weight: 700; }
+        .log-lvl.DEBUG { color: #94a3b8; }
+        .log-lvl.INFO { color: #4ade80; }
+        .log-lvl.WARNING { color: #fbbf24; }
+        .log-lvl.ERROR { color: #f87171; }
+        .log-line.ERROR { background: rgba(248, 113, 113, 0.08); }
+        .log-more { color: #fca5a5; cursor: pointer; }
+        .log-trace { color: #cbd5e1; padding-left: 16px; border-left: 2px solid #475569; margin: 4px 0; }
+
         /* Аналітика по шардах */
 
         .summary {
@@ -592,6 +673,7 @@
         <button type="button" class="tab active" data-view="catalogView">Каталог</button>
         <button type="button" class="tab" data-view="analyticsView">Аналітика по шардах</button>
         <button type="button" class="tab" data-view="searchView">Повнотекстовий пошук</button>
+        <button type="button" class="tab" data-view="logsView">Логи</button>
     </nav>
 </header>
 
@@ -924,6 +1006,48 @@
         <p class="hint">Точні збіги передують нечітким; score — оцінка релевантності, а не медичної ефективності.</p>
         <div id="searchCards"></div>
     </div>
+</div>
+
+<!-- Етап 19: журнал застосунку з живим потоком -->
+<div id="logsView" hidden>
+    <section class="panel">
+        <h2>Журнал застосунку</h2>
+        <p class="hint">
+            Рядки надходять із сервера в реальному часі (Server-Sent Events, <code>/api/logs/stream</code>).
+            Рівень логування сервера задається в <code>config.yaml</code> (<code>logging.level</code>)
+            і змінюється тут без перезапуску. Клацніть на <code>[id]</code>, щоб побачити всі рядки одного запиту.
+        </p>
+        <div class="log-toolbar">
+            <label>
+                Рівень логування сервера
+                <select id="logServerLevel">
+                    <option value="ERROR">ERROR</option>
+                    <option value="WARNING">WARNING</option>
+                    <option value="INFO">INFO</option>
+                    <option value="DEBUG">DEBUG</option>
+                </select>
+            </label>
+            <label>
+                Показувати від рівня
+                <select id="logViewLevel">
+                    <option value="DEBUG">DEBUG</option>
+                    <option value="INFO">INFO</option>
+                    <option value="WARNING">WARNING</option>
+                    <option value="ERROR">ERROR</option>
+                </select>
+            </label>
+            <label>
+                Пошук
+                <input id="logSearch" type="search" placeholder="текст, логер або id запиту">
+            </label>
+        </div>
+        <div class="log-actions">
+            <button type="button" id="logToggle">Пауза</button>
+            <button type="button" class="secondary" id="logClear">Очистити екран</button>
+            <span class="log-live" id="logLive"></span>
+        </div>
+        <div class="log-box" id="logBox"></div>
+    </section>
 </div>
 </main>
 
@@ -1644,7 +1768,7 @@
     tabs.forEach(tab => {
         tab.addEventListener("click", () => {
             tabs.forEach(t => t.classList.toggle("active", t === tab));
-            ["catalogView", "analyticsView", "searchView"].forEach(id => {
+            ["catalogView", "analyticsView", "searchView", "logsView"].forEach(id => {
                 document.getElementById(id).hidden = id !== tab.dataset.view;
             });
 
@@ -1653,7 +1777,177 @@
                 loadAnalytics();
                 loadSales();
             }
+            if (tab.dataset.view === "logsView") {
+                openLogs();
+            } else {
+                closeLogs();
+            }
         });
+    });
+
+    // =========================================================== журнал (етап 19)
+
+    const LOG_RANK = {DEBUG: 0, INFO: 1, WARNING: 2, ERROR: 3};
+    const LOG_MAX_LINES = 2000;
+    const logBox = document.getElementById("logBox");
+    const logLive = document.getElementById("logLive");
+    const logToggle = document.getElementById("logToggle");
+    const logViewLevel = document.getElementById("logViewLevel");
+    const logServerLevel = document.getElementById("logServerLevel");
+    const logSearch = document.getElementById("logSearch");
+    let logSource = null;
+    let logPaused = false;
+    let logLastSeq = 0;
+    let logSearchTimer = null;
+
+    function logMatches(record) {
+        if (LOG_RANK[record.level] < LOG_RANK[logViewLevel.value]) {
+            return false;
+        }
+        const needle = logSearch.value.trim().toLowerCase();
+        return !needle || record.message.toLowerCase().includes(needle)
+            || record.logger.toLowerCase().includes(needle) || record.request_id === needle;
+    }
+
+    function logLine(record, fresh) {
+        const line = el("div", `log-line ${record.level}${fresh ? " fresh" : ""}`);
+        const time = new Date(record.time).toLocaleTimeString("uk-UA", {hour12: false});
+        line.append(el("span", "log-time", `${time} `), el("span", `log-lvl ${record.level}`, record.level),
+                    el("span", "log-logger", `${record.logger} `));
+        if (record.request_id) {
+            const rid = el("span", "log-rid", `[${record.request_id}] `);
+            rid.title = "Показати всі рядки цього запиту";
+            rid.addEventListener("click", () => {
+                logSearch.value = record.request_id;
+                logViewLevel.value = "DEBUG";
+                reloadLogs();
+            });
+            line.appendChild(rid);
+        }
+        // Трасування винятку згорнуте: видно перший рядок, решта - за кліком
+        const [first, ...rest] = record.message.split("\n");
+        line.appendChild(document.createTextNode(first));
+        if (rest.length) {
+            const more = el("span", "log-more", ` ▸ трасування (${rest.length} рядків)`);
+            const details = el("div", "log-trace", rest.join("\n"));
+            details.hidden = true;
+            more.addEventListener("click", () => {
+                details.hidden = !details.hidden;
+                more.textContent = `${details.hidden ? " ▸" : " ▾"} трасування (${rest.length} рядків)`;
+            });
+            line.append(more, details);
+        }
+        return line;
+    }
+
+    function appendLog(record, fresh) {
+        logLastSeq = Math.max(logLastSeq, record.seq);
+        if (!logMatches(record)) {
+            return;
+        }
+        const atBottom = logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight < 40;
+        logBox.appendChild(logLine(record, fresh));
+        while (logBox.childElementCount > LOG_MAX_LINES) {
+            logBox.firstElementChild.remove();
+        }
+        if (atBottom) {
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+    }
+
+    async function reloadLogs() {
+        const params = new URLSearchParams({level: logViewLevel.value, limit: "500"});
+        if (logSearch.value.trim()) {
+            params.set("q", logSearch.value.trim());
+        }
+        try {
+            const response = await fetch(`/api/logs?${params.toString()}`);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            logServerLevel.value = data.level;
+            logBox.replaceChildren();
+            data.records.forEach(r => appendLog(r, false));
+            logBox.scrollTop = logBox.scrollHeight;
+            logLive.dataset.buffered = data.buffered;
+            updateLiveLabel();
+        } catch (error) {
+            console.error("Помилка журналу:", error);
+            logLive.textContent = "Не вдалося отримати журнал. Перевірте сервер.";
+        }
+    }
+
+    function updateLiveLabel() {
+        const buffered = numberFormat.format(Number(logLive.dataset.buffered || 0));
+        logLive.classList.toggle("on", Boolean(logSource) && !logPaused);
+        logLive.textContent = logSource && !logPaused
+            ? `живий потік · записів у пам'яті сервера: ${buffered}`
+            : `потік на паузі · записів у пам'яті сервера: ${buffered}`;
+    }
+
+    function connectLogStream() {
+        if (logSource) {
+            return;
+        }
+        // Сервер надсилає всі рівні, фільтр «Показувати від» працює в браузері
+        logSource = new EventSource("/api/logs/stream?level=DEBUG");
+        logSource.onmessage = event => {
+            const record = JSON.parse(event.data);
+            logLive.dataset.buffered = Number(logLive.dataset.buffered || 0) + 1;
+            if (!logPaused && record.seq > logLastSeq) {
+                appendLog(record, true);
+            }
+        };
+        logSource.onerror = () => {
+            logLive.classList.remove("on");
+            logLive.textContent = "З'єднання втрачено, перепідключення...";
+        };
+        logSource.onopen = updateLiveLabel;
+    }
+
+    async function openLogs() {
+        await reloadLogs();
+        connectLogStream();
+        updateLiveLabel();
+    }
+
+    function closeLogs() {
+        if (logSource) {
+            logSource.close();
+            logSource = null;
+        }
+    }
+
+    logToggle.addEventListener("click", async () => {
+        logPaused = !logPaused;
+        logToggle.textContent = logPaused ? "Продовжити" : "Пауза";
+        if (!logPaused) {
+            await reloadLogs();      // підтягнути все, що надійшло під час паузи
+        }
+        updateLiveLabel();
+    });
+
+    document.getElementById("logClear").addEventListener("click", () => logBox.replaceChildren());
+    logViewLevel.addEventListener("change", reloadLogs);
+    logSearch.addEventListener("input", () => {
+        clearTimeout(logSearchTimer);
+        logSearchTimer = setTimeout(reloadLogs, 300);
+    });
+
+    logServerLevel.addEventListener("change", async () => {
+        try {
+            const response = await fetch("/api/logs/level", {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({level: logServerLevel.value}),
+            });
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+        } catch (error) {
+            console.error("Не вдалося змінити рівень:", error);
+        }
     });
 
     // =========================================================== аналітика (map-reduce)

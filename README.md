@@ -46,16 +46,25 @@ workers ── через порти ──────────────�
 Правило: залежності спрямовані до домену, домен не імпортує нічого. Правило перевіряють
 тести та скрипт `tools/arch_diagrams.py --check`.
 
-Схеми згенеровано з коду (дата стоїть на кожній), каталог `docs/diagrams/`:
+Схеми лежать у каталозі `docs/diagrams/` (PNG, SVG і вихідний `.dot`; дата стоїть на кожній).
+Схеми 01-11 згенеровано з коду скриптом `tools/arch_diagrams.py`, схеми 12-14 задано вручну
+в `tools/system_diagrams.py` (етап 20, актуальні на 14.12.2026):
 
-| Файл | Що показує | У звіті |
-|---|---|---|
-| `01_modules.png` | залежності між модулями | рис. 3.8 |
-| `02_domain_model.png` | доменна модель | — |
-| `03_ports_inbound.png`, `04_ports_outbound.png` | вхідні та вихідні порти | — |
-| `05_search_slice.png` | зріз «Пошук препаратів» | рис. 3.4 |
-| `06_ingest_slice.png` | зріз «Запис документів» | рис. 3.7 |
-| `07_card_slice.png` | зріз «Картка препарату» (ланцюжок п. 4) | рис. 3.5 |
+| Файл | Що показує |
+|---|---|
+| `01_modules` | залежності між модулями і правило шарів |
+| `02_domain_model` | доменна модель: сутності, служби, винятки |
+| `03_ports_inbound`, `04_ports_outbound` | вхідні та вихідні порти з реалізаціями |
+| `05_search_slice` | зріз «Пошук препаратів» |
+| `06_ingest_slice` | зріз «Запис документів» |
+| `07_card_slice` | зріз «Картка препарату» (ланцюжок п. 4) |
+| `08_class_diagram` | діаграма класів усього застосунку |
+| `09_analytics_slice` | зріз «Аналітика по шардах» (map-reduce каталогу і продажів) |
+| `10_logs_slice` | зріз «Журнал застосунку» |
+| `11_documents_odm` | порт DocumentRepository: драйвер і ODM |
+| `12_architecture` | архітектура UI → Backend → Cache → DBs |
+| `13_db_topology` | топологія баз даних, що де лежить, як ідуть запити |
+| `14_deployment` | контейнери Docker і процес застосунку |
 
 ### Ланцюжок Controller → Facade → Service → Repository
 
@@ -71,9 +80,10 @@ workers ── через порти ──────────────�
 
 ### Цифри (з `docs/diagrams/summary.json`)
 
-61 модуль, 78 класів: 6 сутностей, 3 доменні служби, 10 вхідних і 6 вихідних портів,
-10 обробників, 16 DTO, 6 адаптерів, 5 контролерів, 2 процеси; 17 реалізацій портів;
-порушень правила залежностей і циклів немає.
+94 модулі, 142 класи: 18 сутностей, 5 доменних служб (і 2 допоміжні класи-акумулятори),
+16 вхідних і 9 вихідних портів, 16 обробників, 35 DTO, 10 адаптерів, 1 ODM-модель,
+7 контролерів, 2 процеси; 27 реалізацій портів; порушень правила залежностей і циклів немає
+(станом на 14.12.2026).
 
 ## Структура репозиторію
 
@@ -178,7 +188,8 @@ python -m pytest tests/unit -q
 
 ```
 python tools/arch_diagrams.py --check                          # лише перевірка, код 1 при порушеннях
-python tools/arch_diagrams.py --out docs/diagrams --date 10.10.2026
+python tools/arch_diagrams.py --out docs/diagrams --date 14.12.2026
+python tools/system_diagrams.py --out docs/diagrams --date 14.12.2026   # архітектура, топологія, розгортання
 ```
 
 Потрібен лише Python; для PNG/SVG ще Graphviz (`dot`), без нього створюються `.dot` і `summary.json`.
@@ -576,6 +587,42 @@ python -m pytest tests/unit/test_orm.py tests/integration/test_orm.py -v
 Шардінг, індекси і `explain` лишилися на драйвері: Beanie не має для них API. Зміна
 `therapeutic_class` (поля ключа шардінгу) виконується фільтром за повним ключем, а не
 `Document.set()`, який оновлює лише за `_id`.
+
+### 9. Етап 19: логування
+
+Логування налаштовується в `config.yaml` (секція `logging`), без зміни коду:
+
+```yaml
+logging:
+  level: INFO              # ERROR / WARNING / INFO / DEBUG; змінна LOG_LEVEL
+  file: logs/app.log       # файл з ротацією (max_bytes, backup_count)
+  slow_request_ms: 1000    # повільніші HTTP-запити пишуться як WARNING
+  loggers:                 # рівні бібліотек
+    pymongo: WARNING
+```
+
+| Рівень | Що пишеться |
+|---|---|
+| ERROR | необроблений виняток у запиті (з трасуванням), недоступна база |
+| WARNING | відповідь 5xx, повільний запит, недоступний Redis, зміна рівня логування |
+| INFO | кожен HTTP-запит (метод, URL, статус, час), пошуковий запит і кількість результатів, статистика по шардах, скільки документів записано |
+| DEBUG | кожна команда MongoDB з адресою вузла і часом, час Redis, Elasticsearch, кожної шарди в map-reduce |
+
+Кожен рядок має `request_id` (заголовок `X-Request-ID` у відповіді): за ним видно всі рядки
+одного запиту. Записи йдуть у консоль, у `logs/app.log` і в буфер у пам'яті.
+
+Вкладка «Логи» на сайті показує журнал у реальному часі (Server-Sent Events): рядки з'являються
+по одному в міру появи, є фільтр за рівнем, пошук, пауза і зміна рівня логування сервера
+без перезапуску. API: `GET /api/logs?level=WARNING&q=...`, `GET /api/logs/stream`,
+`GET|PUT /api/logs/level`.
+
+| Файл | Що містить |
+|---|---|
+| `app/infrastructure/observability/logging_config.py` | `setup_logging`, буфер `MemoryLogStore`, `request_id` |
+| `app/infrastructure/observability/request_logging.py` | рядок журналу на кожен HTTP-запит |
+| `app/infrastructure/observability/mongo_command_logger.py` | DEBUG-трасування команд MongoDB |
+| `app/presentation/rest/logs_controller.py` | REST і SSE для журналу |
+| `tests/unit/test_logging.py` | 12 тестів |
 
 ## Статус
 

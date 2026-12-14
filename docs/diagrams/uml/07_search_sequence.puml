@@ -1,0 +1,41 @@
+@startuml
+title Обробка пошукового запиту (станом на 14.12.2026)
+skinparam shadowing false
+autonumber
+
+actor "Користувач" as U
+participant "Браузер" as B
+participant "RequestLogging\nMiddleware" as MW
+participant "SearchController" as C
+participant "SearchMedicines\nHandler" as H
+participant "QueryNormalizer" as N
+participant "CacheStore\n(Redis)" as R
+participant "SearchIndex\n(Elasticsearch)" as ES
+participant "DocumentRepository\n(MongoDB)" as DB
+participant "LogStore" as L
+
+U -> B : вводить запит
+B -> MW : GET /api/search?q=...
+MW -> MW : присвоює request_id
+MW -> C : передає запит
+C -> H : handle(SearchQuery)
+H -> N : normalize(q)
+N --> H : нормалізований ключ
+H -> R : get(ключ)
+alt кеш є
+  R --> H : готовий результат
+else кешу немає
+  R --> H : порожньо
+  H -> ES : search_batches(запит)
+  ES --> H : ідентифікатори і фрагменти
+  H -> DB : by_ids(ідентифікатори)
+  DB --> H : картки препаратів
+  H -> R : set(ключ, результат, TTL)
+end
+H -> L : INFO «Пошук "q" -> N результатів, кеш: так/ні, X мс»
+H --> C : SearchResult
+C --> MW : відповідь 200
+MW -> L : INFO «GET /api/search -> 200 (X мс)»
+MW --> B : JSON + заголовок X-Request-ID
+B --> U : показує результати
+@enduml

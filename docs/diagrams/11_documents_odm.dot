@@ -1,0 +1,22 @@
+digraph documents {
+  rankdir=LR;
+  graph [fontname="DejaVu Sans", fontsize=11, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.7];
+  node [fontname="DejaVu Sans", fontsize=10];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#555555"];
+  label=<<B>Порт DocumentRepository: драйвер PyMongo і ODM Beanie (етап 17)</B><BR/><FONT POINT-SIZE="10">схему згенеровано з коду: 14.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільна стрілка: залежність через конструктор; пунктир із порожнім трикутником: реалізація порту; крапки: використання DTO / створення в Container</FONT>>;
+  subgraph "cluster_domain" {
+    label="Domain"; style="rounded,filled"; fillcolor="#FFF3D640"; color="#B8860B"; fontname="DejaVu Sans";
+    "DocumentRepository" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>DocumentRepository</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">create()<BR ALIGN="LEFT"/>create_many()<BR ALIGN="LEFT"/>get_by_id()<BR ALIGN="LEFT"/>by_ids()<BR ALIGN="LEFT"/>find()<BR ALIGN="LEFT"/>count()<BR ALIGN="LEFT"/>top_side_effects()<BR ALIGN="LEFT"/>facets()<BR ALIGN="LEFT"/>update()<BR ALIGN="LEFT"/>delete()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+    "Medicine" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>Medicine</B></TD></TR></TABLE>>];
+  }
+  subgraph "cluster_infrastructure" {
+    label="Infrastructure"; style="rounded,filled"; fillcolor="#FBE3E340"; color="#B23A3A"; fontname="DejaVu Sans";
+    "BeanieDocumentAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>BeanieDocumentAdapter</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">init()<BR ALIGN="LEFT"/>conditions()<BR ALIGN="LEFT"/>create()<BR ALIGN="LEFT"/>create_many()<BR ALIGN="LEFT"/>get_by_id()<BR ALIGN="LEFT"/>by_ids()<BR ALIGN="LEFT"/>find()<BR ALIGN="LEFT"/>count()<BR ALIGN="LEFT"/>top_side_effects()<BR ALIGN="LEFT"/>facets()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+    "MedicineDocument" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«ODM document»</I></FONT></TD></TR><TR><TD><B>MedicineDocument</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">from_entity()<BR ALIGN="LEFT"/>to_entity()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+    "MongoDocumentAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MongoDocumentAdapter</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">namespace()<BR ALIGN="LEFT"/>ensure_indexes()<BR ALIGN="LEFT"/>ensure_sharding()<BR ALIGN="LEFT"/>shard_distribution()<BR ALIGN="LEFT"/>create()<BR ALIGN="LEFT"/>create_many()<BR ALIGN="LEFT"/>get_by_id()<BR ALIGN="LEFT"/>by_ids()<BR ALIGN="LEFT"/>find()<BR ALIGN="LEFT"/>count()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  }
+  "BeanieDocumentAdapter" -> "DocumentRepository" [style=dashed, arrowhead=empty];
+  "BeanieDocumentAdapter" -> "MedicineDocument" [arrowhead=vee];
+  "MedicineDocument" -> "Medicine" [style=dotted, arrowhead=open, color="#999999"];
+  "MongoDocumentAdapter" -> "DocumentRepository" [style=dashed, arrowhead=empty];
+}

@@ -1,0 +1,59 @@
+digraph logs {
+  rankdir=LR;
+  graph [fontname="DejaVu Sans", fontsize=11, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.7];
+  node [fontname="DejaVu Sans", fontsize=10];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#555555"];
+  label=<<B>Зріз «Журнал застосунку» (етап 19)</B><BR/><FONT POINT-SIZE="10">схему згенеровано з коду: 14.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільна стрілка: залежність через конструктор; пунктир із порожнім трикутником: реалізація порту; крапки: використання DTO / створення в Container</FONT>>;
+  subgraph "cluster_presentation" {
+    label="Presentation"; style="rounded,filled"; fillcolor="#E3ECFB40"; color="#2F5DA8"; fontname="DejaVu Sans";
+    "LogsController" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E3ECFB" COLOR="#2F5DA8"><TR><TD><FONT POINT-SIZE="9"><I>«controller»</I></FONT></TD></TR><TR><TD><B>LogsController</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">search()<BR ALIGN="LEFT"/>get_level()<BR ALIGN="LEFT"/>set_level()<BR ALIGN="LEFT"/>events()<BR ALIGN="LEFT"/>stream()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  }
+  subgraph "cluster_application" {
+    label="Application"; style="rounded,filled"; fillcolor="#E2F3E440"; color="#2E7D32"; fontname="DejaVu Sans";
+    "LogLevelDto" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«DTO»</I></FONT></TD></TR><TR><TD><B>LogLevelDto</B></TD></TR></TABLE>>];
+    "LogRecordDto" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«DTO»</I></FONT></TD></TR><TR><TD><B>LogRecordDto</B></TD></TR></TABLE>>];
+    "LogsQuery" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«DTO»</I></FONT></TD></TR><TR><TD><B>LogsQuery</B></TD></TR></TABLE>>];
+    "LogsResult" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«DTO»</I></FONT></TD></TR><TR><TD><B>LogsResult</B></TD></TR></TABLE>>];
+    "SearchLogs" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>SearchLogs</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">handle()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+    "SearchLogsHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>SearchLogsHandler</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">handle()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+    "SetLogLevel" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>SetLogLevel</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">current()<BR ALIGN="LEFT"/>handle()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+    "SetLogLevelHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>SetLogLevelHandler</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">current()<BR ALIGN="LEFT"/>handle()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+    "StreamLogs" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>StreamLogs</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">stream()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+    "StreamLogsHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>StreamLogsHandler</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">stream()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  }
+  subgraph "cluster_domain" {
+    label="Domain"; style="rounded,filled"; fillcolor="#FFF3D640"; color="#B8860B"; fontname="DejaVu Sans";
+    "LogStore" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>LogStore</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">search()<BR ALIGN="LEFT"/>follow()<BR ALIGN="LEFT"/>size()<BR ALIGN="LEFT"/>get_level()<BR ALIGN="LEFT"/>set_level()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  }
+  subgraph "cluster_infrastructure" {
+    label="Infrastructure"; style="rounded,filled"; fillcolor="#FBE3E340"; color="#B23A3A"; fontname="DejaVu Sans";
+    "MemoryLogStore" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MemoryLogStore</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">emit()<BR ALIGN="LEFT"/>search()<BR ALIGN="LEFT"/>follow()<BR ALIGN="LEFT"/>size()<BR ALIGN="LEFT"/>get_level()<BR ALIGN="LEFT"/>set_level()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];
+  }
+  subgraph "cluster_config" {
+    label="Композиційний корінь"; style="rounded,filled"; fillcolor="#F7D9D940"; color="#8E2B2B"; fontname="DejaVu Sans";
+    "Container" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F7D9D9" COLOR="#8E2B2B"><TR><TD><FONT POINT-SIZE="9"><I>«composition root»</I></FONT></TD></TR><TR><TD><B>Container</B></TD></TR></TABLE>>];
+  }
+  "Container" -> "SearchLogsHandler" [style=dotted, arrowhead=open, color="#B23A3A", label="створює"];
+  "Container" -> "StreamLogsHandler" [style=dotted, arrowhead=open, color="#B23A3A", label="створює"];
+  "Container" -> "SetLogLevelHandler" [style=dotted, arrowhead=open, color="#B23A3A", label="створює"];
+  "LogsController" -> "SearchLogs" [arrowhead=vee];
+  "LogsController" -> "StreamLogs" [arrowhead=vee];
+  "LogsController" -> "SetLogLevel" [arrowhead=vee];
+  "LogsController" -> "LogsResult" [style=dotted, arrowhead=open, color="#999999"];
+  "LogsController" -> "LogLevelDto" [style=dotted, arrowhead=open, color="#999999"];
+  "MemoryLogStore" -> "LogStore" [style=dashed, arrowhead=empty];
+  "SearchLogs" -> "LogsQuery" [style=dotted, arrowhead=open, color="#999999"];
+  "SearchLogs" -> "LogsResult" [style=dotted, arrowhead=open, color="#999999"];
+  "SearchLogsHandler" -> "SearchLogs" [style=dashed, arrowhead=empty];
+  "SearchLogsHandler" -> "LogStore" [arrowhead=vee];
+  "SearchLogsHandler" -> "LogsQuery" [style=dotted, arrowhead=open, color="#999999"];
+  "SearchLogsHandler" -> "LogsResult" [style=dotted, arrowhead=open, color="#999999"];
+  "SetLogLevel" -> "LogLevelDto" [style=dotted, arrowhead=open, color="#999999"];
+  "SetLogLevelHandler" -> "SetLogLevel" [style=dashed, arrowhead=empty];
+  "SetLogLevelHandler" -> "LogStore" [arrowhead=vee];
+  "SetLogLevelHandler" -> "LogLevelDto" [style=dotted, arrowhead=open, color="#999999"];
+  "StreamLogs" -> "LogRecordDto" [style=dotted, arrowhead=open, color="#999999"];
+  "StreamLogsHandler" -> "StreamLogs" [style=dashed, arrowhead=empty];
+  "StreamLogsHandler" -> "LogStore" [arrowhead=vee];
+  "StreamLogsHandler" -> "LogRecordDto" [style=dotted, arrowhead=open, color="#999999"];
+}

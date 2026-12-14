@@ -7,6 +7,7 @@ from app.application.dto.facets import (
     FacetValueDto, MedicineFacetsDto, MedicineFacetsQuery, PriceRangeDto,
 )
 from app.application.dto.ingest import IngestBatchDto, IngestDocumentDto, IngestResultDto
+from app.application.dto.logs import LogLevelDto, LogRecordDto, LogsQuery, LogsResult
 from app.application.dto.medicine import (
     MedicineCard, MedicineCreateDto, MedicineListQuery, MedicineListResult, MedicineUpdateDto,
 )
@@ -15,7 +16,8 @@ from app.application.dto.search import SearchItem, SearchQuery, SearchResult
 
 __all__ = [
     "AnalogueDto", "AnalogueQuery", "FacetValueDto", "GroupPartialDto", "GroupStatsDto",
-    "IngestBatchDto", "IngestDocumentDto", "IngestResultDto", "MedicineCard",
+    "IngestBatchDto", "IngestDocumentDto", "IngestResultDto", "LogLevelDto", "LogRecordDto",
+    "LogsQuery", "LogsResult", "MedicineCard",
     "MedicineCreateDto", "MedicineFacetsDto", "MedicineFacetsQuery", "MedicineListQuery",
     "MedicineListResult", "MedicineUpdateDto", "NativeAggregationDto", "PriceRangeDto",
     "RateConfigDto", "SearchItem", "SearchLogDto", "SearchQuery", "SearchResult",

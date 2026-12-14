@@ -1,0 +1,45 @@
+@startuml
+title Топологія баз даних і розподіл запитів (станом на 14.12.2026)
+skinparam shadowing false
+
+node "API-процес\n(PyMongo / Beanie, Elasticsearch, Redis)" as APP #E2F3E4
+database "Redis :6379\n1 вузол, кеш пошуку з TTL" as REDIS #FBE3E3
+database "Elasticsearch :9200\n1 вузол, індекс medicines" as ES #FBE3E3
+
+frame "Кластер MongoDB 7.0 (Docker)" {
+  node "mongos :27017\nєдина точка входу,\nадресує запит за ключем шардінгу" as MONGOS #FFF3D6
+  database "mongo-config (cfgrs)\nметадані: діапазони ключів\nі їхні власники, балансувальник" as CFG #F7D9D9
+  database "shard1rs\nmedicines: 45 128 (20,3 %)\nsales: 51 364 (25,4 %)" as S1 #FFF3D6
+  database "shard2rs\nmedicines: 49 728 (22,3 %)\nsales: 40 395 (20,0 %)" as S2 #FFF3D6
+  database "shard3rs\nmedicines: 47 163 (21,2 %)\nsales: 34 192 (16,9 %)" as S3 #FFF3D6
+  database "shard4rs (додана)\nmedicines: 40 620 (18,2 %)\nsales: 35 267 (17,4 %)" as S4 #FFF3D6
+  database "shard5rs (додана)\nmedicines: 40 186 (18,0 %)\nsales: 41 020 (20,3 %)" as S5 #FFF3D6
+}
+
+APP --> REDIS : перевірка кешу
+APP --> ES : пошук за текстом
+APP --> MONGOS : усі запити MongoDB
+MONGOS ..> CFG : читає таблицю діапазонів
+MONGOS --> S1
+MONGOS --> S2
+MONGOS --> S3
+MONGOS --> S4
+MONGOS --> S5
+
+note right of CFG
+  <b>Ключі шардінгу</b>
+  medicines: {therapeutic_class, medicine_id}, 32 діапазони
+  sales: {medicine_id, sold_at}
+  medicines_bench: {therapeutic_class, medicine_id}
+  search_log, ingest_log: без шардінгу, на первинній шарді
+  кожна шарда - replica set з одного вузла
+end note
+
+note bottom of S3
+  <b>Як mongos розподіляє запити</b>
+  запис - на шарду, що володіє діапазоном ключа
+  фільтр за therapeutic_class - лише шарди з діапазонами цього класу
+  картка за _id - на всі шарди
+  статистика і продажі - map паралельно на кожній шарді, reduce у застосунку
+end note
+@enduml
