@@ -1,0 +1,42 @@
+@startuml
+title Схема розгортання (станом на 14.12.2026)
+left to right direction
+skinparam shadowing false
+
+actor "Користувач" as B
+
+node "Комп'ютер розробника (Windows, Docker Desktop)" {
+  node "uvicorn app.main:create_app\n:8000, config.yaml, logs/app.log" as API #E2F3E4
+
+  frame "docker-compose.mongo.yml" {
+    node "mongos\n127.0.0.1:27017" as MONGOS
+    database "mongo-config\n(том config_data)" as CFG
+    database "mongo-shard1..3\n(томи shard1_data ... shard3_data)" as S123
+    node "mongo-init (разовий)\naddShard" as INIT
+  }
+  frame "docker-compose.mongo.scale.yml" {
+    database "mongo-shard4, mongo-shard5\n(томи shard4_data, shard5_data)" as S45
+    node "mongo-init-scale (разовий)" as INIT2
+  }
+  frame "docker-compose.search.yml" {
+    database "medicine-elasticsearch\n127.0.0.1:9200 (том elastic_data)" as ES
+    database "medicine-redis\n127.0.0.1:6379 (без тому)" as REDIS
+  }
+}
+
+cloud "Хмара (етап 9)" {
+  node "Render\nвебзастосунок" as RENDER
+  database "MongoDB Atlas\n(без шардінгу)" as ATLAS
+}
+
+B --> API : браузер, HTTP / SSE
+API --> MONGOS
+API --> ES
+API --> REDIS
+MONGOS --> CFG
+MONGOS --> S123
+MONGOS --> S45
+INIT ..> MONGOS
+INIT2 ..> MONGOS
+RENDER --> ATLAS
+@enduml

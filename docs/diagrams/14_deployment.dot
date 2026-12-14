@@ -1,0 +1,38 @@
+digraph deployment {
+  rankdir=LR;
+  graph [fontname="DejaVu Sans", fontsize=11, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.6];
+  node [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor=white];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#555555"];
+  label=<<B>Схема розгортання: контейнери Docker і процес застосунку</B><BR/><FONT POINT-SIZE="10">станом на 14.12.2026</FONT>>;
+
+  subgraph cluster_host { label="Комп'ютер розробника (Windows, Docker Desktop)"; style="rounded,filled";
+                           fillcolor="#F7F7F7"; color="#666666";
+    browser [label="Браузер\nhttp://127.0.0.1:8000", fillcolor="#E3ECFB", color="#2F5DA8"];
+    api [label="uvicorn app.main:create_app\n:8000, config.yaml\nlogs/app.log", fillcolor="#E2F3E4", color="#2E7D32"];
+    browser -> api [label="HTTP / SSE"];
+
+    subgraph cluster_mongo { label="docker-compose.mongo.yml (+ mongo.scale.yml)"; style="rounded,filled";
+                              fillcolor="#FFF8E7"; color="#B8860B";
+      mongos [label="mongos\n127.0.0.1:27017"];
+      cfg [label="mongo-config", shape=cylinder, style=filled, fillcolor="#F7D9D9"];
+      s123 [label="mongo-shard1..3", shape=cylinder, style=filled, fillcolor="#FFF3D6"];
+      s45 [label="mongo-shard4..5\n(mongo.scale.yml)", shape=cylinder, style=filled, fillcolor="#FFF3D6"];
+      init [label="mongo-init,\nmongo-init-scale\n(разові)", style="rounded,dashed"];
+      mongos -> {cfg s123 s45};
+      init -> mongos [style=dashed, label="addShard"];
+    }
+    subgraph cluster_search { label="docker-compose.search.yml"; style="rounded,filled"; fillcolor="#FCEDED"; color="#B23A3A";
+      es [label="medicine-elasticsearch\n127.0.0.1:9200", shape=cylinder, style=filled, fillcolor="#FBE3E3"];
+      redis [label="medicine-redis\n127.0.0.1:6379", shape=cylinder, style=filled, fillcolor="#FBE3E3"];
+    }
+    api -> mongos;
+    api -> es;
+    api -> redis;
+  }
+
+  subgraph cluster_cloud { label="Хмарне розгортання (етап 9)"; style="rounded,filled"; fillcolor="#F3EEFB"; color="#6A4BA3";
+    render [label="Render\nвебзастосунок"];
+    atlas [label="MongoDB Atlas\n(без шардінгу)", shape=cylinder, style=filled, fillcolor="#EDE7F6"];
+    render -> atlas;
+  }
+}

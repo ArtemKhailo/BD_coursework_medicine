@@ -1,0 +1,146 @@
+@startuml
+title Діаграма класів: шари Presentation і Application (станом на 14.12.2026)
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam class {
+  BackgroundColor<<controller>> #E3ECFB
+  BorderColor<<controller>> #2F5DA8
+  BackgroundColor<<handler>> #E2F3E4
+  BorderColor<<handler>> #2E7D32
+  BackgroundColor<<каркас>> #F2F2F2
+  BorderColor<<каркас>> #9E9E9E
+  FontColor<<каркас>> #757575
+}
+
+package "Presentation" {
+  class MedicineController <<controller>> {
+    +list_medicines()
+    +get_facets()
+    +get_card()
+    +create()
+    +update()
+    +delete()
+  }
+  class SearchController <<controller>> {
+    +search()
+  }
+  class AnalyticsController <<controller>> {
+    +stats()
+    +sales()
+  }
+  class LogsController <<controller>> {
+    +search()
+    +get_level()
+    +set_level()
+    +stream()
+  }
+  class AnaloguesController <<каркас>>
+  class RateController <<каркас>>
+  class StatsStreamController <<каркас>>
+}
+
+package "Application" {
+  package "Вхідні порти" {
+    interface ListMedicines {
+      +handle()
+    }
+    interface GetMedicineFacets {
+      +handle()
+    }
+    interface GetMedicineCard {
+      +handle()
+    }
+    interface CreateMedicine {
+      +handle()
+    }
+    interface UpdateMedicine {
+      +handle()
+    }
+    interface DeleteMedicine {
+      +handle()
+    }
+    interface SearchMedicines {
+      +handle()
+    }
+    interface GetShardStats {
+      +handle()
+    }
+    interface GetSalesStats {
+      +handle()
+    }
+    interface SearchLogs {
+      +handle()
+    }
+    interface StreamLogs {
+      +stream()
+    }
+    interface SetLogLevel {
+      +current()
+      +handle()
+    }
+    interface GetAnalogues <<каркас>>
+    interface ConfigureRate <<каркас>>
+    interface GetStats <<каркас>>
+    interface IngestDocument <<каркас>>
+  }
+  package "Обробники" {
+    class ListMedicinesHandler <<handler>>
+    class GetMedicineFacetsHandler <<handler>>
+    class GetMedicineCardHandler <<handler>>
+    class CreateMedicineHandler <<handler>>
+    class UpdateMedicineHandler <<handler>>
+    class DeleteMedicineHandler <<handler>>
+    class SearchMedicinesHandler <<handler>>
+    class GetShardStatsHandler <<handler>>
+    class GetSalesStatsHandler <<handler>>
+    class SearchLogsHandler <<handler>>
+    class StreamLogsHandler <<handler>>
+    class SetLogLevelHandler <<handler>>
+    class GetAnaloguesHandler <<каркас>>
+    class ConfigureRateHandler <<каркас>>
+    class GetStatsHandler <<каркас>>
+    class IngestDocumentHandler <<каркас>>
+  }
+}
+
+MedicineController --> ListMedicines
+MedicineController --> GetMedicineFacets
+MedicineController --> GetMedicineCard
+MedicineController --> CreateMedicine
+MedicineController --> UpdateMedicine
+MedicineController --> DeleteMedicine
+SearchController --> SearchMedicines
+AnalyticsController --> GetShardStats
+AnalyticsController --> GetSalesStats
+LogsController --> SearchLogs
+LogsController --> StreamLogs
+LogsController --> SetLogLevel
+AnaloguesController ..> GetAnalogues
+RateController ..> ConfigureRate
+StatsStreamController ..> GetStats
+
+ListMedicines <|.. ListMedicinesHandler
+GetMedicineFacets <|.. GetMedicineFacetsHandler
+GetMedicineCard <|.. GetMedicineCardHandler
+CreateMedicine <|.. CreateMedicineHandler
+UpdateMedicine <|.. UpdateMedicineHandler
+DeleteMedicine <|.. DeleteMedicineHandler
+SearchMedicines <|.. SearchMedicinesHandler
+GetShardStats <|.. GetShardStatsHandler
+GetSalesStats <|.. GetSalesStatsHandler
+SearchLogs <|.. SearchLogsHandler
+StreamLogs <|.. StreamLogsHandler
+SetLogLevel <|.. SetLogLevelHandler
+GetAnalogues <|.. GetAnaloguesHandler
+ConfigureRate <|.. ConfigureRateHandler
+GetStats <|.. GetStatsHandler
+IngestDocument <|.. IngestDocumentHandler
+
+legend bottom
+  суцільна стрілка - залежність через конструктор
+  пунктир із трикутником - реалізація інтерфейсу
+  сірі класи - каркас у коді, ще не підключено до API
+endlegend
+@enduml

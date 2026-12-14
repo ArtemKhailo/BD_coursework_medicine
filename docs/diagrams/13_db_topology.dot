@@ -1,0 +1,35 @@
+digraph topology {
+  rankdir=TB;
+  graph [fontname="DejaVu Sans", fontsize=11, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.6];
+  node [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor=white];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#555555"];
+  label=<<B>Топологія баз даних і розподіл запитів</B><BR/><FONT POINT-SIZE="10">станом на 14.12.2026</FONT><BR/><FONT POINT-SIZE="9">кількості документів - після динамічного балансування (підрозділ 10.7) і генерації продажів (11.8)</FONT>>;
+
+  app [label="API-процес\n(PyMongo / Beanie, Elasticsearch, Redis)", fillcolor="#E2F3E4", color="#2E7D32"];
+
+  subgraph cluster_mongo { label="Кластер MongoDB 7.0 (Docker)"; style="rounded,filled"; fillcolor="#FFFDF5"; color="#B8860B";
+    mongos [label=<<B>mongos</B> :27017<BR/><FONT POINT-SIZE="9">єдина точка входу;<BR/>адресує запит за ключем шардінгу</FONT>>,
+            fillcolor="#FFF3D6"];
+    cfg [shape=cylinder, fillcolor="#F7D9D9", label=<<B>mongo-config</B> (cfgrs)<BR/><FONT POINT-SIZE="9">метадані: діапазони ключів,<BR/>власник кожного діапазону,<BR/>балансувальник</FONT>>];
+    { rank=same; mongos; cfg; }
+    mongos -> cfg [style=dashed, label="читає таблицю діапазонів"];
+    shard1rs [shape=cylinder, fillcolor="#FFF3D6", label=<<B>shard1rs</B> (mongo-shard1)<BR/><FONT POINT-SIZE="9">replica set з 1 вузла, mongo.yml<BR/>medicines: 45 128 (20,3 %)<BR/>sales: 51 364 (25,4 %)</FONT>>];
+    shard2rs [shape=cylinder, fillcolor="#FFF3D6", label=<<B>shard2rs</B> (mongo-shard2)<BR/><FONT POINT-SIZE="9">replica set з 1 вузла, mongo.yml<BR/>medicines: 49 728 (22,3 %)<BR/>sales: 40 395 (20,0 %)</FONT>>];
+    shard3rs [shape=cylinder, fillcolor="#FFF3D6", label=<<B>shard3rs</B> (mongo-shard3)<BR/><FONT POINT-SIZE="9">replica set з 1 вузла, mongo.yml<BR/>medicines: 47 163 (21,2 %)<BR/>sales: 34 192 (16,9 %)</FONT>>];
+    shard4rs [shape=cylinder, fillcolor="#FFF3D6", label=<<B>shard4rs</B> (mongo-shard4)<BR/><FONT POINT-SIZE="9">replica set з 1 вузла, mongo.scale.yml<BR/>medicines: 40 620 (18,2 %)<BR/>sales: 35 267 (17,4 %)</FONT>>];
+    shard5rs [shape=cylinder, fillcolor="#FFF3D6", label=<<B>shard5rs</B> (mongo-shard5)<BR/><FONT POINT-SIZE="9">replica set з 1 вузла, mongo.scale.yml<BR/>medicines: 40 186 (18,0 %)<BR/>sales: 41 020 (20,3 %)</FONT>>];
+    keys [shape=note, fillcolor="#FFFDE7", label=<<B>Ключі шардінгу</B><BR ALIGN="LEFT"/>medicines: {therapeutic_class, medicine_id}, 32 діапазони<BR ALIGN="LEFT"/>sales: {medicine_id, sold_at}, 16+ діапазонів<BR ALIGN="LEFT"/>medicines_bench: {therapeutic_class, medicine_id}<BR ALIGN="LEFT"/>search_log, ingest_log (time series, TTL) - без шардінгу,<BR ALIGN="LEFT"/>на первинній шарді бази medicine<BR ALIGN="LEFT"/>>];
+    mongos -> {shard1rs shard2rs shard3rs shard4rs shard5rs};
+  }
+
+  es [shape=cylinder, fillcolor="#FBE3E3", label=<<B>Elasticsearch</B> :9200<BR/><FONT POINT-SIZE="9">1 вузол, індекс medicines<BR/>(текст інструкцій)</FONT>>];
+  redis [shape=cylinder, fillcolor="#FBE3E3", label=<<B>Redis</B> :6379<BR/><FONT POINT-SIZE="9">кеш пошуку з TTL</FONT>>];
+
+  app -> mongos [label="усі запити MongoDB"];
+  app -> es [label="пошук за текстом"];
+  app -> redis [label="перевірка кешу"];
+
+  routes [shape=note, fillcolor="#F5F5F5", label=<<B>Як mongos розподіляє запити</B><BR ALIGN="LEFT"/>запис: за значенням ключа - на шарду, що володіє діапазоном<BR ALIGN="LEFT"/>фільтр за therapeutic_class: лише шарди з діапазонами цього класу<BR ALIGN="LEFT"/>картка за _id: на всі шарди (_id не є префіксом ключа)<BR ALIGN="LEFT"/>статистика і продажі: map паралельно на кожній шарді, reduce у застосунку<BR ALIGN="LEFT"/>>];
+  shard3rs -> routes [style=invis];
+  { rank=same; app; es; redis; }
+}

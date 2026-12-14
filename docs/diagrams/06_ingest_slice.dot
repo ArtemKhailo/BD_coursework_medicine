@@ -3,7 +3,7 @@ digraph ingest {
   graph [fontname="DejaVu Sans", fontsize=11, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.7];
   node [fontname="DejaVu Sans", fontsize=10];
   edge [fontname="DejaVu Sans", fontsize=9, color="#555555"];
-  label=<<B>Зріз «Запис документів» (шлях команд)</B><BR/><FONT POINT-SIZE="10">схему згенеровано з коду: 10.10.2026</FONT><BR/><FONT POINT-SIZE="9">суцільна стрілка: залежність через конструктор; пунктир із порожнім трикутником: реалізація порту; крапки: використання DTO / створення в Container</FONT>>;
+  label=<<B>Зріз «Запис документів» (шлях команд)</B><BR/><FONT POINT-SIZE="10">схему згенеровано з коду: 14.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільна стрілка: залежність через конструктор; пунктир із порожнім трикутником: реалізація порту; крапки: використання DTO / створення в Container</FONT>>;
   subgraph "cluster_application" {
     label="Application"; style="rounded,filled"; fillcolor="#E2F3E440"; color="#2E7D32"; fontname="DejaVu Sans";
     "IngestBatchDto" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«DTO»</I></FONT></TD></TR><TR><TD><B>IngestBatchDto</B></TD></TR></TABLE>>];
@@ -24,6 +24,8 @@ digraph ingest {
   }
   subgraph "cluster_infrastructure" {
     label="Infrastructure"; style="rounded,filled"; fillcolor="#FBE3E340"; color="#B23A3A"; fontname="DejaVu Sans";
+    "BeanieDocumentAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>BeanieDocumentAdapter</B></TD></TR></TABLE>>];
+    "MedicineDocument" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«ODM document»</I></FONT></TD></TR><TR><TD><B>MedicineDocument</B></TD></TR></TABLE>>];
     "MongoDocumentAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MongoDocumentAdapter</B></TD></TR></TABLE>>];
     "MongoMetricsAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MongoMetricsAdapter</B></TD></TR></TABLE>>];
     "Neo4jGraphAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>Neo4jGraphAdapter</B></TD></TR></TABLE>>];
@@ -37,6 +39,8 @@ digraph ingest {
     "IngestWorker" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EBE3F7" COLOR="#6A4BA3"><TR><TD><FONT POINT-SIZE="9"><I>«process»</I></FONT></TD></TR><TR><TD><B>IngestWorker</B></TD></TR></TABLE>>];
     "LoadGenerator" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EBE3F7" COLOR="#6A4BA3"><TR><TD><FONT POINT-SIZE="9"><I>«process»</I></FONT></TD></TR><TR><TD><B>LoadGenerator</B></TD></TR></TABLE>>];
   }
+  "BeanieDocumentAdapter" -> "DocumentRepository" [style=dashed, arrowhead=empty];
+  "BeanieDocumentAdapter" -> "MedicineDocument" [arrowhead=vee];
   "IngestDocument" -> "IngestBatchDto" [style=dotted, arrowhead=open, color="#999999"];
   "IngestDocument" -> "IngestResultDto" [style=dotted, arrowhead=open, color="#999999"];
   "IngestDocumentHandler" -> "IngestDocument" [style=dashed, arrowhead=empty];

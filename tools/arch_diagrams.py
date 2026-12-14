@@ -53,6 +53,7 @@ STEREO = {
     "handler": "handler", "dto": "DTO", "adapter": "adapter",
     "controller": "controller", "worker": "process", "protocol": "protocol",
     "container": "composition root", "settings": "settings", "other": "class",
+    "odm": "ODM document",
 }
 
 
@@ -121,6 +122,8 @@ def classify(module: str, cls: ast.ClassDef, bases: list[str]) -> str:
         return "container"
     if module.endswith("settings"):
         return "settings"
+    if module.startswith("app.infrastructure.persistence.odm") and "Document" in bases:
+        return "odm"
     if module.startswith("app.infrastructure"):
         return "adapter" if cls.name.endswith("Adapter") else "other"
     if module.startswith("app.presentation"):
@@ -204,6 +207,10 @@ def build_model(root: Path) -> Model:
         c.ctor = [n for n in dict.fromkeys(c.ctor) if n in known and n != c.name]
         c.sig = [n for n in dict.fromkeys(c.sig) if n in known and n != c.name]
         c.annotated = [n for n in dict.fromkeys(c.annotated) if n in known and n != c.name]
+    for c in model.classes.values():
+        if c.layer == "infrastructure" and c.kind == "other" and any(
+                model.classes[b].kind == "outbound_port" for b in c.inherits):
+            c.kind = "adapter"
     return model
 
 
@@ -374,7 +381,7 @@ def class_edges(model: Model, names: set[str], handler_ctor: bool = True) -> str
             for d in c.sig:
                 if model.classes[d].kind == "dto":
                     add(n, d, 'style=dotted, arrowhead=open, color="#999999"')
-        if c.kind == "service":
+        if c.kind in ("service", "odm"):
             for d in c.sig:
                 add(n, d, 'style=dotted, arrowhead=open, color="#999999"')
         if c.kind == "container":
@@ -468,6 +475,24 @@ def diagram_slice(model: Model, seeds: list[str], title: str, today: str, name: 
     return out + "}\n"
 
 
+CLASS_DIAGRAM_SKIP = ("dto", "settings")
+
+
+def diagram_classes(model: Model, today: str) -> str:
+    """Діаграма класів усього застосунку: усі класи, крім DTO і налаштувань, з відношеннями
+    успадкування / реалізації порту і залежностей через конструктор."""
+    names = {c.name for c in model.classes.values()
+             if c.kind not in CLASS_DIAGRAM_SKIP and not c.name.startswith("_")}
+    dto = sum(c.kind == "dto" for c in model.classes.values())
+    settings = sum(c.kind == "settings" for c in model.classes.values())
+    out = f'digraph classes {{\n  rankdir=LR;\n{HEAD}  graph [nodesep=0.12, ranksep=1.1, newrank=true];\n'
+    title = (f"Діаграма класів застосунку: {len(names)} класів; DTO ({dto}) і класи налаштувань "
+             f"({settings}) показано на діаграмах зрізів")
+    out += graph_label(title, today, True)
+    out += clusters(model, names, False, False) + class_edges(model, names, handler_ctor=True)
+    return out + "}\n"
+
+
 def all_diagrams(model: Model, today: str) -> dict[str, str]:
     return {
         "01_modules": diagram_modules(model, today),
@@ -483,6 +508,16 @@ def all_diagrams(model: Model, today: str) -> dict[str, str]:
         "07_card_slice": diagram_slice(model, ["GetMedicineCard"],
                                        "Зріз «Картка препарату»: Controller → вхідний порт → Handler → Repository → Adapter",
                                        today, "card", methods=True, extra=("MedicineController",)),
+        "08_class_diagram": diagram_classes(model, today),
+        "09_analytics_slice": diagram_slice(model, ["AnalyticsController"],
+                                            "Зріз «Аналітика по шардах»: map-reduce каталогу і продажів",
+                                            today, "analytics", methods=True),
+        "10_logs_slice": diagram_slice(model, ["LogsController"],
+                                       "Зріз «Журнал застосунку» (етап 19)", today, "logs", methods=True),
+        "11_documents_odm": diagram_slice(model, ["DocumentRepository"],
+                                          "Порт DocumentRepository: драйвер PyMongo і ODM Beanie (етап 17)",
+                                          today, "documents", container=False, methods=True,
+                                          extra=("Medicine", "MedicineDocument")),
     }
 
 

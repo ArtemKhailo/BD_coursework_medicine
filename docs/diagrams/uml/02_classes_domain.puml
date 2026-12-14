@@ -1,0 +1,215 @@
+@startuml
+title Діаграма класів: доменний шар (станом на 14.12.2026)
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam nodesep 12
+skinparam ranksep 60
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FFF3D6
+  BorderColor #B8860B
+}
+
+package "Domain" {
+  package "Вихідні порти" {
+    interface DocumentRepository {
+      +create()
+      +create_many()
+      +get_by_id()
+      +by_ids()
+      +find()
+      +count()
+      +top_side_effects()
+      +facets()
+      +update()
+      +delete()
+    }
+    interface SearchIndex {
+      +search()
+      +search_batches()
+      +index_many()
+      +delete()
+    }
+    interface CacheStore {
+      +get()
+      +set()
+      +delete()
+    }
+    interface ShardAnalytics {
+      +partitions()
+      +map_partition()
+      +aggregate()
+    }
+    interface SalesAnalytics {
+      +partitions()
+      +map_partition()
+      +aggregate()
+    }
+    interface LogStore {
+      +search()
+      +follow()
+      +size()
+      +get_level()
+      +set_level()
+    }
+    interface MetricsSink {
+      +record_query()
+      +recent_queries()
+      +record_ingest()
+      +total_ingested()
+    }
+    interface GraphRepository {
+      +find_analogues()
+      +find_by_disease()
+      +exclude_by_symptom()
+      +upsert_many()
+      +delete_medicine()
+    }
+    interface QueuePublisher {
+      +publish_batch()
+    }
+  }
+
+  package "Доменні служби" {
+    class QueryNormalizer <<service>> {
+      +normalize()
+    }
+    class DocumentValidator <<service>> {
+      +validate()
+      +ensure_valid()
+    }
+    class ShardKeyService <<service>> {
+      +compute()
+    }
+    class StatsReducer <<service>> {
+      +reduce()
+      +finalize()
+      +same_result()
+    }
+    class SalesReducer <<service>> {
+      +reduce()
+      +finalize()
+      +same_result()
+    }
+  }
+
+  package "Сутності" {
+    class Medicine <<entity>> {
+      medicine_id: UUID
+      source_id: int
+      name: str
+      therapeutic_class: str
+      manufacturer: str
+      price: float
+      is_prescription: bool
+      is_habit_forming: bool
+      in_stock: bool
+      chemical_class: str | None
+      action_class: str | None
+      uses: list[str]
+      side_effects: list[str]
+      substitutes: list[str]
+    }
+    class ShardKey <<value object>> {
+      therapeutic_class: str
+      medicine_id: UUID
+    }
+    class ShardPartition <<entity>> {
+      shard: str
+      ranges: tuple
+    }
+    class ShardPartial <<entity>> {
+      shard: str
+      elapsed_ms: float
+      targeted: list[str]
+    }
+    class GroupPartial <<entity>>
+    class GroupStats <<entity>> {
+      key: str
+      count: int
+      avg_price: float
+      min_price: float
+      max_price: float
+      prescription_share: float
+      in_stock_share: float
+    }
+    class SalesShardPartial <<entity>>
+    class SalesPartial <<entity>> {
+      key: str
+      orders: int
+      units: int
+      revenue: float
+      price_min: float
+      price_max: float
+      sub_key: str | None
+    }
+    class SalesStats <<entity>> {
+      key: str
+      orders: int
+      units: int
+      revenue: float
+      avg_check: float
+      avg_unit_price: float
+      top_class: str | None
+      top_class_revenue: float
+    }
+    class SearchHit <<entity>> {
+      medicine_id: UUID
+      score: float
+      snippets: list[str]
+    }
+    class LogRecord <<entity>> {
+      seq: int
+      time: datetime
+      level: str
+      logger: str
+      message: str
+      request_id: str | None
+    }
+    class CatalogFacets <<entity>>
+    class FacetCount <<entity>>
+    class Disease <<entity>>
+    class Symptom <<entity>>
+  }
+
+  package "Винятки" {
+    class DomainError <<exception>>
+    class MedicineNotFoundError <<exception>>
+    class MedicineAlreadyExistsError <<exception>>
+    class ValidationError <<exception>>
+    class SearchUnavailableError <<exception>>
+  }
+}
+
+ShardPartial *-- "*" GroupPartial
+SalesShardPartial *-- "*" SalesPartial
+CatalogFacets *-- "*" FacetCount
+
+ShardKeyService ..> ShardKey : створює
+DocumentValidator ..> Medicine
+StatsReducer ..> ShardPartial
+StatsReducer ..> GroupStats : повертає
+SalesReducer ..> SalesShardPartial
+SalesReducer ..> SalesStats : повертає
+
+DocumentRepository ..> Medicine
+DocumentRepository ..> CatalogFacets
+SearchIndex ..> SearchHit
+LogStore ..> LogRecord
+ShardAnalytics ..> ShardPartition
+ShardAnalytics ..> ShardPartial
+SalesAnalytics ..> SalesShardPartial
+GraphRepository ..> Disease
+GraphRepository ..> Symptom
+
+DomainError <|-- MedicineNotFoundError
+DomainError <|-- MedicineAlreadyExistsError
+DomainError <|-- ValidationError
+DomainError <|-- SearchUnavailableError
+
+legend bottom
+  домен не залежить від жодного іншого шару
+  пунктирна стрілка - використання; ромб - композиція; трикутник - успадкування
+endlegend
+@enduml

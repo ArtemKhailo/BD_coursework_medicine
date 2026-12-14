@@ -1,0 +1,53 @@
+digraph architecture {
+  rankdir=LR;
+  graph [fontname="DejaVu Sans", fontsize=11, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.6];
+  node [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor=white];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#555555"];
+  label=<<B>Архітектура системи: UI → Backend → Cache → DBs</B><BR/><FONT POINT-SIZE="10">станом на 14.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільні елементи працюють; сірий пунктир - каркас у коді, ще не підключено</FONT>>;
+
+  subgraph cluster_ui { label="Браузер (index.html)"; style="rounded,filled"; fillcolor="#E3ECFB"; color="#2F5DA8";
+    ui_catalog [label="Каталог\nфільтри, картка"];
+    ui_analytics [label="Аналітика по шардах\nкаталог і продажі"];
+    ui_search [label="Повнотекстовий\nпошук"];
+    ui_logs [label="Логи\n(живий потік)"];
+  }
+
+  subgraph cluster_api { label="API-процес: FastAPI + uvicorn (app.main:create_app)"; style="rounded,filled";
+                          fillcolor="#E2F3E4"; color="#2E7D32";
+    mw [label="RequestLoggingMiddleware\nрядок журналу, request_id", fillcolor="#F1F8F1"];
+    c_med [label="MedicineController\n/api/medicines"];
+    c_an [label="AnalyticsController\n/api/analytics/stats, /sales"];
+    c_search [label="SearchController\n/api/search"];
+    c_logs [label="LogsController\n/api/logs, /stream (SSE)"];
+    handlers [label="Обробники (application)\nmap-reduce, пошук, CRUD", fillcolor="#F1F8F1"];
+    ports [label="Вихідні порти (domain)\nDocumentRepository, SearchIndex,\nCacheStore, ShardAnalytics, LogStore", fillcolor="#FFF3D6"];
+    logbuf [label="MemoryLogStore\n+ logs/app.log", fillcolor="#FBE3E3"];
+  }
+
+  redis [label="Redis\nкеш результатів пошуку (TTL)", shape=cylinder, style=filled, fillcolor="#FBE3E3"];
+  es [label="Elasticsearch\nіндекс medicines", shape=cylinder, style=filled, fillcolor="#FBE3E3"];
+  subgraph cluster_mongo { label="Кластер MongoDB"; style="rounded,filled"; fillcolor="#FFF8E7"; color="#B8860B";
+    mongos [label="mongos :27017\nмаршрутизатор"];
+    shards [label="5 шард\nshard1rs … shard5rs", shape=cylinder, style=filled, fillcolor="#FFF3D6"];
+    mongos -> shards;
+  }
+
+  neo4j [label="Neo4j\nграф аналогів", shape=cylinder, style="rounded,dashed", color="#9E9E9E", fontcolor="#757575", fillcolor="#FAFAFA"];
+  rabbit [label="RabbitMQ\nчерга пакетів", style="rounded,dashed", color="#9E9E9E", fontcolor="#757575", fillcolor="#FAFAFA"];
+  gen [label="generator\n(процес)", style="rounded,dashed", color="#9E9E9E", fontcolor="#757575", fillcolor="#FAFAFA"];
+  worker [label="ingest_worker\n(процес)", style="rounded,dashed", color="#9E9E9E", fontcolor="#757575", fillcolor="#FAFAFA"];
+
+  ui_catalog -> c_med [label="REST"];
+  ui_analytics -> c_an [label="REST"];
+  ui_search -> c_search [label="REST"];
+  c_logs -> ui_logs [label="Server-Sent Events", color="#2F5DA8"];
+  {c_med c_an c_search} -> handlers;
+  c_logs -> logbuf [style=dashed];
+  handlers -> ports;
+  ports -> redis [label="1. кеш"];
+  ports -> es [label="2. текстовий пошук"];
+  ports -> mongos [label="3. картки, map-reduce,\nCRUD"];
+  ports -> neo4j [style=dashed, color="#9E9E9E", label="аналоги"];
+  gen -> rabbit -> worker [style=dashed, color="#9E9E9E"];
+  worker -> mongos [style=dashed, color="#9E9E9E", label="пакетний запис"];
+}
