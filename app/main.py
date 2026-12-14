@@ -12,8 +12,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
 from app.infrastructure.config.container import Container
+from app.infrastructure.observability.request_logging import RequestLoggingMiddleware
 from app.infrastructure.settings import load_settings
 from app.presentation.rest.analytics_controller import AnalyticsController
+from app.presentation.rest.logs_controller import LogsController
 from app.presentation.rest.medicine_controller import MedicineController
 from app.presentation.rest.search_controller import SearchController
 
@@ -49,6 +51,9 @@ def create_app(config_path: str = "config.yaml") -> FastAPI:
         lifespan=lifespan,
     )
 
+    # Етап 19: рядок журналу на кожен HTTP-запит, request_id, ERROR для необроблених винятків
+    app.add_middleware(RequestLoggingMiddleware, slow_request_ms=settings.logging.slow_request_ms)
+
     unavailable = UnavailableHandler()
 
     # Каталог препаратів
@@ -73,6 +78,14 @@ def create_app(config_path: str = "config.yaml") -> FastAPI:
     # Етап 15: повнотекстовий пошук із кешуванням
     search = SearchController(search_medicines=container.search_medicines_handler())
     app.include_router(search.router)
+
+    # Етап 19: журнал застосунку - пошук, живий потік, зміна рівня
+    logs = LogsController(
+        search_logs=container.search_logs_handler(),
+        stream_logs=container.stream_logs_handler(),
+        set_log_level=container.set_log_level_handler(),
+    )
+    app.include_router(logs.router)
 
     # Головна сторінка каталогу
     @app.get("/", include_in_schema=False)

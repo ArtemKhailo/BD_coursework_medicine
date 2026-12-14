@@ -243,7 +243,7 @@ class MongoDocumentAdapter(DocumentRepository):
                 raise
             inserted = int(exc.details.get("nInserted", 0))
             logger.debug("insert_many: %d дублікатів пропущено", len(write_errors))
-        logger.debug("insert_many: записано %d з %d", inserted, len(documents))
+        logger.info("MongoDB: записано %d документів з %d", inserted, len(documents))
         return inserted
 
     # --- DocumentRepository: Read ---

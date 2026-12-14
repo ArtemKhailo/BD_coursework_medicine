@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 
 from app.application.dto.analytics import (
@@ -16,6 +17,8 @@ from app.application.ports.inbound.get_shard_stats import GetShardStats
 from app.domain.entities.shard_stats import UNSHARDED, GroupStats
 from app.domain.ports.outbound import ShardAnalytics
 from app.domain.services.stats_reducer import StatsReducer
+
+logger = logging.getLogger(__name__)
 
 
 def _group_dto(g: GroupStats) -> GroupStatsDto:
@@ -45,6 +48,9 @@ class GetShardStatsHandler(GetShardStats):
             self._analytics.map_partition(p, query.group_by, filters) for p in partitions
         ))
         map_ms = max((p.elapsed_ms for p in partials), default=0.0)
+        for p in partials:   # час відповіді кожної шарди
+            logger.debug("map %s: %d документів, %d груп, %.1f мс, mongos -> %s",
+                         p.shard, p.documents, len(p.groups), p.elapsed_ms, ", ".join(p.targeted) or "-")
 
         # reduce + finalize
         started = time.perf_counter()
@@ -53,6 +59,13 @@ class GetShardStatsHandler(GetShardStats):
         map_reduce_ms = lookup_ms + map_ms + reduce_ms
 
         native = await self._analytics.aggregate(query.group_by, filters)
+        matches = self._reducer.same_result(groups, native.groups)
+        logger.info("Статистика каталогу (%s, фільтри %s): %d шард, %d груп, map-reduce %.1f мс, "
+                    "вбудована агрегація %.1f мс, результати %s", query.group_by, filters or "-",
+                    len(partials), len(groups), map_reduce_ms, native.elapsed_ms,
+                    "збігаються" if matches else "РІЗНЯТЬСЯ")
+        if not matches:
+            logger.warning("Map-reduce і вбудована агрегація дали різні результати (%s)", query.group_by)
 
         return ShardStatsResult(
             group_by=query.group_by,
@@ -62,7 +75,7 @@ class GetShardStatsHandler(GetShardStats):
             lookup_ms=round(lookup_ms, 1),
             map_ms=round(map_ms, 1),
             reduce_ms=round(reduce_ms, 2),
-            matches_native=self._reducer.same_result(groups, native.groups),
+            matches_native=matches,
             groups=[_group_dto(g) for g in groups],
             shards=[
                 ShardPartialDto(

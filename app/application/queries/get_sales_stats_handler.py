@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 
 from app.application.dto.analytics import NativeAggregationDto
@@ -16,6 +17,8 @@ from app.domain.entities.sales_stats import SalesStats
 from app.domain.entities.shard_stats import UNSHARDED
 from app.domain.ports.outbound import SalesAnalytics
 from app.domain.services.sales_reducer import SalesReducer
+
+logger = logging.getLogger(__name__)
 
 
 def _stats_dto(s: SalesStats) -> SalesStatsDto:
@@ -43,12 +46,20 @@ class GetSalesStatsHandler(GetSalesStats):
             for p in partitions
         ))
         map_ms = max((p.elapsed_ms for p in partials), default=0.0)
+        for p in partials:
+            logger.debug("map продажів %s: %d продажів, %d груп, %.1f мс", p.shard, p.orders,
+                         len(p.groups), p.elapsed_ms)
 
         started = time.perf_counter()
         groups = self._reducer.reduce(list(partials), query.group_by)
         reduce_ms = (time.perf_counter() - started) * 1000
 
         native = await self._analytics.aggregate(query.group_by, query.date_from, query.date_to)
+        matches = self._reducer.same_result(groups, native.groups)
+        logger.info("Статистика продажів (%s, %s - %s): %d продажів, %d груп, %d шард, "
+                    "map-reduce %.1f мс, результати %s", query.group_by, query.date_from or "...",
+                    query.date_to or "...", sum(g.orders for g in groups), len(groups), len(partials),
+                    lookup_ms + map_ms + reduce_ms, "збігаються" if matches else "РІЗНЯТЬСЯ")
 
         shards = []
         for p in partials:
@@ -72,7 +83,7 @@ class GetSalesStatsHandler(GetSalesStats):
             lookup_ms=round(lookup_ms, 1),
             map_ms=round(map_ms, 1),
             reduce_ms=round(reduce_ms, 2),
-            matches_native=self._reducer.same_result(groups, native.groups),
+            matches_native=matches,
             groups=[_stats_dto(g) for g in groups],
             shards=shards,
             native=NativeAggregationDto(

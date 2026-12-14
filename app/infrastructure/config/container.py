@@ -17,6 +17,7 @@ from app.application.commands import (
     CreateMedicineHandler,
     DeleteMedicineHandler,
     IngestDocumentHandler,
+    SetLogLevelHandler,
     UpdateMedicineHandler,
 )
 
@@ -28,7 +29,9 @@ from app.application.queries import (
     GetShardStatsHandler,
     GetStatsHandler,
     ListMedicinesHandler,
+    SearchLogsHandler,
     SearchMedicinesHandler,
+    StreamLogsHandler,
 )
 
 from app.domain.ports.outbound import DocumentRepository
@@ -37,7 +40,7 @@ from app.domain.services.sales_reducer import SalesReducer
 from app.domain.services.stats_reducer import StatsReducer
 from app.infrastructure.settings import Settings
 from app.infrastructure.messaging import QueueAdapter
-from app.infrastructure.observability import MongoMetricsAdapter
+from app.infrastructure.observability import MongoCommandLogger, MongoMetricsAdapter, setup_logging
 
 from app.infrastructure.persistence import (
     MongoDocumentAdapter,
@@ -55,8 +58,12 @@ class Container:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
-        # MongoDB
-        self._mongo_client = AsyncMongoClient(settings.mongo.uri, serverSelectionTimeoutMS=3000)
+        # Логування (етап 19): консоль, файл і буфер для вкладки «Логи»
+        self.log_store = setup_logging(settings.logging)
+
+        # MongoDB; слухач пише кожну команду в журнал на рівні DEBUG
+        self._mongo_client = AsyncMongoClient(settings.mongo.uri, serverSelectionTimeoutMS=3000,
+                                              event_listeners=[MongoCommandLogger()])
 
         self.documents: DocumentRepository = self._document_repository(settings)
 
@@ -94,6 +101,16 @@ class Container:
             return BeanieDocumentAdapter(self._mongo_client, settings.mongo.database)
         raise ValueError(f"mongo.repository: очікується driver або odm, отримано {kind!r}")
 
+    # --- журнал застосунку (етап 19) ---
+    def search_logs_handler(self) -> SearchLogsHandler:
+        return SearchLogsHandler(self.log_store)
+
+    def stream_logs_handler(self) -> StreamLogsHandler:
+        return StreamLogsHandler(self.log_store)
+
+    def set_log_level_handler(self) -> SetLogLevelHandler:
+        return SetLogLevelHandler(self.log_store)
+
     async def start(self) -> None:
         """Підготовка застосунку до роботи.
 
@@ -106,7 +123,9 @@ class Container:
         init = getattr(self.documents, "init", None)
         if init is not None:
             await init()
-        logger.info("DocumentRepository: %s", type(self.documents).__name__)
+        logger.info("Застосунок запущено: DocumentRepository = %s, рівень логування %s, файл %s",
+                    type(self.documents).__name__, self.log_store.get_level(),
+                    self.settings.logging.file or "-")
 
     async def close(self) -> None:
         """Закриває всі з'єднання зі сховищами."""

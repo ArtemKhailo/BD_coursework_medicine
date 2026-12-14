@@ -577,6 +577,42 @@ python -m pytest tests/unit/test_orm.py tests/integration/test_orm.py -v
 `therapeutic_class` (поля ключа шардінгу) виконується фільтром за повним ключем, а не
 `Document.set()`, який оновлює лише за `_id`.
 
+### 9. Етап 19: логування
+
+Логування налаштовується в `config.yaml` (секція `logging`), без зміни коду:
+
+```yaml
+logging:
+  level: INFO              # ERROR / WARNING / INFO / DEBUG; змінна LOG_LEVEL
+  file: logs/app.log       # файл з ротацією (max_bytes, backup_count)
+  slow_request_ms: 1000    # повільніші HTTP-запити пишуться як WARNING
+  loggers:                 # рівні бібліотек
+    pymongo: WARNING
+```
+
+| Рівень | Що пишеться |
+|---|---|
+| ERROR | необроблений виняток у запиті (з трасуванням), недоступна база |
+| WARNING | відповідь 5xx, повільний запит, недоступний Redis, зміна рівня логування |
+| INFO | кожен HTTP-запит (метод, URL, статус, час), пошуковий запит і кількість результатів, статистика по шардах, скільки документів записано |
+| DEBUG | кожна команда MongoDB з адресою вузла і часом, час Redis, Elasticsearch, кожної шарди в map-reduce |
+
+Кожен рядок має `request_id` (заголовок `X-Request-ID` у відповіді): за ним видно всі рядки
+одного запиту. Записи йдуть у консоль, у `logs/app.log` і в буфер у пам'яті.
+
+Вкладка «Логи» на сайті показує журнал у реальному часі (Server-Sent Events): рядки з'являються
+по одному в міру появи, є фільтр за рівнем, пошук, пауза і зміна рівня логування сервера
+без перезапуску. API: `GET /api/logs?level=WARNING&q=...`, `GET /api/logs/stream`,
+`GET|PUT /api/logs/level`.
+
+| Файл | Що містить |
+|---|---|
+| `app/infrastructure/observability/logging_config.py` | `setup_logging`, буфер `MemoryLogStore`, `request_id` |
+| `app/infrastructure/observability/request_logging.py` | рядок журналу на кожен HTTP-запит |
+| `app/infrastructure/observability/mongo_command_logger.py` | DEBUG-трасування команд MongoDB |
+| `app/presentation/rest/logs_controller.py` | REST і SSE для журналу |
+| `tests/unit/test_logging.py` | 12 тестів |
+
 ## Статус
 
 - [x] Скелет каталогів і класи всіх шарів (domain, application, infrastructure, presentation, workers)

@@ -20,4 +20,13 @@ rabbit:
 ingest:
   batch_size: 5000
 logging:
-  level: INFO              # ERROR / WARNING / INFO / DEBUG
+  level: INFO              # ERROR / WARNING / INFO / DEBUG (змінна LOG_LEVEL або вкладка «Логи»)
+  file: logs/app.log       # порожньо - без файлу; ротація за розміром
+  max_bytes: 5000000
+  backup_count: 3
+  buffer_size: 5000        # записів у пам'яті для пошуку і живого потоку
+  slow_request_ms: 1000    # повільніші HTTP-запити пишуться як WARNING
+  loggers:                 # рівні бібліотек, щоб вони не засмічували журнал
+    uvicorn.access: WARNING
+    pymongo: WARNING
+    elastic_transport: WARNING

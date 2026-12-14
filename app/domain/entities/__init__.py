@@ -1,5 +1,6 @@
 from app.domain.entities.catalog_facets import CatalogFacets, FacetCount
 from app.domain.entities.disease import Disease
+from app.domain.entities.log_record import LOG_LEVELS, LogRecord, level_rank
 from app.domain.entities.medicine import Medicine
 from app.domain.entities.sales_stats import (
     SalesNativeAggregation, SalesPartial, SalesShardPartial, SalesStats,
@@ -12,8 +13,9 @@ from app.domain.entities.shard_stats import (
 from app.domain.entities.symptom import Symptom
 
 __all__ = [
-    "CatalogFacets", "Disease", "FacetCount", "GroupPartial", "GroupStats", "Medicine",
+    "CatalogFacets", "Disease", "FacetCount", "GroupPartial", "GroupStats", "LOG_LEVELS", "LogRecord",
+    "Medicine",
     "NativeAggregation", "SalesNativeAggregation", "SalesPartial", "SalesShardPartial",
     "SalesStats", "SearchDocument", "SearchHit", "SearchLogEntry", "ShardPartial",
-    "ShardPartition", "Symptom",
+    "ShardPartition", "Symptom", "level_rank",
 ]

@@ -54,6 +54,17 @@ class IngestSettings:
 @dataclass
 class LoggingSettings:
     level: str = "INFO"             # ERROR / WARNING / INFO / DEBUG
+    file: str = "logs/app.log"      # порожній рядок - без файлу
+    max_bytes: int = 5_000_000      # розмір файлу до ротації
+    backup_count: int = 3           # скільки старих файлів зберігати
+    buffer_size: int = 5000         # записів у пам'яті для пошуку і живого перегляду
+    slow_request_ms: int = 1000     # повільніший HTTP-запит пишеться як WARNING
+    # Рівні окремих логерів бібліотек, щоб вони не засмічували журнал
+    loggers: dict = field(default_factory=lambda: {
+        "uvicorn.access": "WARNING", "pymongo": "WARNING", "elastic_transport": "WARNING",
+        "httpx": "WARNING", "neo4j": "WARNING", "aio_pika": "WARNING", "aiormq": "WARNING",
+        "watchfiles": "WARNING", "beanie": "WARNING",
+    })
 
 
 @dataclass
@@ -80,6 +91,7 @@ ENV_OVERRIDES: dict[str, tuple[str, str]] = {
     "RABBITMQ_URL": ("rabbit", "url"),
     "INGEST_BATCH_SIZE": ("ingest", "batch_size"),
     "LOG_LEVEL": ("logging", "level"),
+    "LOG_FILE": ("logging", "file"),
 }
 
 
@@ -98,7 +110,11 @@ def _read_dotenv(path: Path) -> dict[str, str]:
 
 
 def _convert(value: Any, current: Any, where: str) -> Any:
-    """Приводить значення до типу поля за замовчуванням (int, bool або str)."""
+    """Приводить значення до типу поля за замовчуванням (dict, int, bool або str)."""
+    if isinstance(current, dict):
+        if not isinstance(value, dict):
+            raise ValueError(f"{where}: очікується словник, отримано {value!r}")
+        return {**current, **{str(k): str(v).upper() for k, v in value.items()}}
     if isinstance(current, bool):
         if isinstance(value, bool):
             return value

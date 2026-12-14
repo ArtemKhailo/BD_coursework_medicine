@@ -54,6 +54,8 @@ class SearchMedicinesHandler(SearchMedicines):
         result.cache_hit = cache_hit
 
         result.latency_ms = round((time.perf_counter() - started) * 1000)
+        logger.info('Пошук "%s" (%s) -> %d результатів, кеш: %s, %d мс', raw_query, normalized_query,
+                    result.total, "так" if cache_hit else "ні", result.latency_ms)
 
         try:
             await self._metrics.record_query(
@@ -93,7 +95,10 @@ class SearchMedicinesHandler(SearchMedicines):
 
         # Перевірка Redis
         try:
+            step = time.perf_counter()
             cached = await self._cache.get(key)
+            logger.debug("Redis GET %s: %s, %.1f мс", key[:20], "знайдено" if cached else "немає",
+                         (time.perf_counter() - step) * 1000)
 
             if cached is not None:
                 result = SearchResult.model_validate_json(cached)
@@ -111,12 +116,18 @@ class SearchMedicinesHandler(SearchMedicines):
         batch_size = 200 if filters else query.limit
         scanned = 0
 
+        step = time.perf_counter()
         async for hits in self._search_index.search_batches(normalized, batch_size=batch_size):
+            logger.debug("Elasticsearch: пакет %d збігів, %.1f мс", len(hits),
+                         (time.perf_counter() - step) * 1000)
 
             # Отримання документів із MongoDB
             ids = [hit.medicine_id for hit in hits]
 
+            step = time.perf_counter()
             medicines = await self._documents.by_ids(ids)
+            logger.debug("MongoDB by_ids: %d з %d документів, %.1f мс", len(medicines), len(ids),
+                         (time.perf_counter() - step) * 1000)
             scanned += len(hits)
 
             medicines_by_id = {medicine.medicine_id: medicine for medicine in medicines}
@@ -153,6 +164,7 @@ class SearchMedicinesHandler(SearchMedicines):
 
             if len(items) >= query.limit or scanned >= MAX_SCANNED_HITS:
                 break
+            step = time.perf_counter()
 
         # Формування підсумкового результату
         result = SearchResult(items=items, total=len(items), cache_hit=False)
@@ -165,4 +177,4 @@ class SearchMedicinesHandler(SearchMedicines):
             logger.warning("Не вдалося зберегти результат у Redis", exc_info=True)
 
         # Запис метрик та повернення результатів
-        return await self._finish(result, query.raw, normalized, False, started)
+        return await self._finish(result, query.raw, normalized, False, started)
