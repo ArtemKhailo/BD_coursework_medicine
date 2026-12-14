@@ -79,9 +79,13 @@ def create_app(config_path: str = "config.yaml") -> FastAPI:
     async def home():
         return FileResponse(WEB_DIR / "index.html")
 
-    # Перевірка роботи сервера
+    # Перевірка роботи сервера і того, яка реалізація DocumentRepository працює (етап 17)
     @app.get("/health", tags=["system"])
     async def health():
-        return {"status": "running"}
+        return {
+            "status": "running",
+            "mongo_repository": settings.mongo.repository,             # driver або odm
+            "document_adapter": type(container.documents).__name__,    # клас, що реально працює
+        }
 
     return app

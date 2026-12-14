@@ -16,6 +16,7 @@ import yaml
 class MongoSettings:
     uri: str = "mongodb://localhost:27017"   # адреса mongos
     database: str = "medicine"
+    repository: str = "driver"               # driver (PyMongo) або odm (Beanie, етап 17)
 
 
 @dataclass
@@ -70,6 +71,7 @@ class Settings:
 ENV_OVERRIDES: dict[str, tuple[str, str]] = {
     "MONGO_URI": ("mongo", "uri"),
     "MONGO_DATABASE": ("mongo", "database"),
+    "MONGO_REPOSITORY": ("mongo", "repository"),
     "ELASTIC_URL": ("elastic", "url"),
     "NEO4J_URI": ("neo4j", "uri"),
     "NEO4J_USER": ("neo4j", "user"),
