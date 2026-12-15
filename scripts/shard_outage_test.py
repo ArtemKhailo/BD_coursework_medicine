@@ -29,6 +29,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import pymongo  # noqa: E402
 from pymongo import AsyncMongoClient  # noqa: E402
 from pymongo.errors import BulkWriteError, OperationFailure, PyMongoError  # noqa: E402
 
@@ -85,7 +86,18 @@ async def main() -> None:
     settings = load_settings(args.config)
     client = AsyncMongoClient(settings.mongo.uri, serverSelectionTimeoutMS=3000, timeoutMS=5000)
     collection = client[settings.mongo.database][COLLECTION]
-    await ensure_collection(client, settings.mongo.database)
+    try:
+        # Створення і видалення шардованої колекції зачіпає ВСІ шарди, тому на старті
+        # кластер має бути повністю робочим. Шарду вимикають уже під час запису.
+        with pymongo.timeout(30):
+            await ensure_collection(client, settings.mongo.database)
+    except PyMongoError as exc:
+        print("Не вдалося підготувати колекцію outage_test: одна з шард недоступна.\n"
+              "Запустіть скрипт, коли ВСІ шарди працюють (docker start mongo-shardN),\n"
+              "а шарду вимикайте вже під час запису.\n"
+              f"Помилка: {str(exc).split(',')[0]}")
+        await client.close()
+        sys.exit(2)
 
     generated, written, pending, last_reason = 0, 0, [], None
     batch_size = max(1, args.rate // 5)
@@ -135,7 +147,11 @@ async def main() -> None:
     if pending:
         print(f"Не дочекались шарди: {len(pending)} документів (поверніть шарду і запустіть ще раз)")
     if not args.keep:
-        await collection.drop()
+        try:
+            with pymongo.timeout(30):
+                await collection.drop()
+        except PyMongoError:
+            print("Колекцію outage_test не видалено (шарда ще недоступна) - її прибере наступний запуск")
     await client.close()
     sys.exit(0 if lost == 0 else 1)
 
