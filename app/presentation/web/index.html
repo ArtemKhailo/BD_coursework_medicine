@@ -154,7 +154,8 @@
 
         /* Вікно детальної інформації */
 
-        #medicineDialog {
+        #medicineDialog,
+        #editDialog {
             width: min(600px, 92%);
             max-height: 85vh;
             overflow-y: auto;
@@ -165,7 +166,8 @@
             background: white;
         }
 
-        #medicineDialog::backdrop {
+        #medicineDialog::backdrop,
+        #editDialog::backdrop {
             background: rgba(0, 0, 0, 0.45);
         }
 
@@ -751,6 +753,195 @@
         #searchCards .search-card-actions { margin-top: auto; padding-top: 18px; }
         .search-cache-hit { color: #15803d; }
         .search-cache-miss { color: #9a5800; }
+
+        /* ---------- вкладка «Навантаження» ---------- */
+        .load-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .load-box {
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+
+        .load-box h3 {
+            margin: 0 0 10px;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .load-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 8px 0;
+        }
+
+        .load-row input[type=range] {
+            flex: 1;
+        }
+
+        .load-row output {
+            min-width: 110px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .load-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .load-metric {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+
+        .load-metric span {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .load-metric strong {
+            display: block;
+            font-size: 22px;
+            margin-top: 4px;
+        }
+
+        .load-chart {
+            width: 100%;
+            height: 180px;
+            margin-top: 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: white;
+        }
+
+        .load-legend {
+            font-size: 12px;
+            color: #475569;
+            margin-top: 6px;
+        }
+
+        .load-legend b {
+            display: inline-block;
+            width: 12px;
+            height: 3px;
+            vertical-align: middle;
+            margin: 0 4px 0 12px;
+        }
+
+        .switch-on {
+            background: #15803d !important;
+        }
+
+        .query-found {
+            color: #15803d;
+            font-weight: 600;
+        }
+
+        .query-empty {
+            color: #b45309;
+            font-weight: 600;
+        }
+
+        .analogues {
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .analogues h3 {
+            margin: 0 0 8px;
+            font-size: 16px;
+        }
+
+        .analogue-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .analogue-list {
+            margin: 6px 0 0;
+            padding-left: 18px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .analogue-list li {
+            margin: 4px 0;
+            font-size: 14px;
+        }
+
+        .analogue-list span {
+            color: #64748b;
+        }
+
+        .row-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .row-title button {
+            font-size: 14px;
+        }
+
+        .edit-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 14px;
+        }
+
+        .edit-form label {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .edit-form .wide {
+            grid-column: 1 / -1;
+        }
+
+        .edit-form label.check {
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 8px;
+        }
+
+        .edit-form label.check input {
+            width: auto;
+            margin: 0;
+        }
+
+        .detail-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        button.danger {
+            background: #b91c1c;
+        }
+
+        .sync-warning {
+            color: #b45309;
+            font-size: 13px;
+        }
     </style>
 </head>
 
@@ -766,6 +957,7 @@
         <button type="button" class="tab" data-view="searchView">Повнотекстовий пошук</button>
         <button type="button" class="tab" data-view="logsView">Логи</button>
         <button type="button" class="tab" data-view="healthView">Стан системи</button>
+        <button type="button" class="tab" data-view="loadView">Навантаження</button>
     </nav>
 </header>
 
@@ -774,7 +966,9 @@
 <main>
 <div id="catalogView">
     <section class="panel">
-        <h2>Фільтрація препаратів</h2>
+        <h2 class="row-title">Фільтрація препаратів
+            <button type="button" id="addMedicine">+ Додати препарат</button>
+        </h2>
         <p class="hint">
             Усі поля необов'язкові: заповніть лише ті, що потрібні.
             Порожнє поле означає «будь-яке значення».
@@ -1157,6 +1351,58 @@
         <div class="log-box" id="logBox"></div>
     </section>
 </div>
+
+<!-- Навантаження: генератор запису, фонове читання, статистика з БД щосекунди -->
+<div id="loadView" hidden>
+    <section class="panel">
+        <h2>Навантаження</h2>
+        <p class="hint">
+            Генератор пише документи з <code>prepared/medicines.jsonl</code> в окрему шардовану колекцію
+            <code>medicines_stream</code> (каталог не змінюється) через обмежену чергу і кілька записувачів.
+            Фоновий читач робить картки, пошук і фільтрацію каталогу, не більше 20 % запитів повторюються.
+            Цифри оновлюються щосекунди (<code>/api/stream/stats</code>); швидкість запису рахується за даними БД.
+        </p>
+        <div class="load-controls">
+            <div class="load-box">
+                <h3>Запис у БД <button type="button" id="writeToggle">Запустити</button></h3>
+                <div class="load-row">
+                    <input type="range" id="writeRate" min="0" max="100" step="1">
+                    <output id="writeRateLabel"></output>
+                </div>
+                <p class="hint" id="writeSource"></p>
+            </div>
+            <div class="load-box">
+                <h3>Читання з БД (фоном) <button type="button" id="readToggle">Запустити</button></h3>
+                <div class="load-row">
+                    <input type="range" id="readRate" min="0" max="100" step="1">
+                    <output id="readRateLabel"></output>
+                </div>
+                <p class="hint">40 % картка за id, 40 % повнотекстовий пошук, 20 % фільтр каталогу.</p>
+            </div>
+        </div>
+        <div class="load-row" style="justify-content:flex-end">
+            <span class="hint" id="loadLive"></span>
+            <button type="button" class="secondary" id="loadReset">Очистити колекцію</button>
+        </div>
+        <div class="load-metrics" id="loadMetrics"></div>
+        <canvas class="load-chart" id="loadChart"></canvas>
+        <div class="load-legend">
+            <b style="background:#0f766e"></b>запис, док/с (за БД)
+            <b style="background:#7c3aed"></b>читання, запитів/с
+            <b style="background:#dc2626"></b>p95 читання, мс (права шкала)
+        </div>
+    </section>
+    <section class="panel" style="margin-top:20px">
+        <h2>Останні пошукові запити</h2>
+        <p class="hint">З колекції <code>search_log</code>: і запити з вкладки пошуку, і запити фонового читача.</p>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Запит</th><th>Статус</th><th>Кеш</th><th>Час, мс</th><th>Коли</th></tr></thead>
+                <tbody id="recentQueries"></tbody>
+            </table>
+        </div>
+    </section>
+</div>
 </main>
 
 <!-- Детальна інформація про препарат -->
@@ -1174,6 +1420,16 @@
 
     <p id="detailStatus" class="status"></p>
     <div id="detailContent"></div>
+</dialog>
+
+<!-- Створення і редагування препарату -->
+<dialog id="editDialog">
+    <div class="dialog-header">
+        <h2 id="editTitle">Новий препарат</h2>
+        <button id="closeEdit" type="button">Закрити</button>
+    </div>
+    <form id="editForm" class="edit-form"></form>
+    <p id="editStatus" class="status"></p>
 </dialog>
 
 <script>
@@ -1600,6 +1856,7 @@
     // Назви полів для відображення на сайті
 
     const fieldNames = {
+        version: "Версія (оптимістичне блокування)",
         id: "Ідентифікатор",
         medicine_id: "Ідентифікатор",
         _id: "Ідентифікатор",
@@ -1711,7 +1968,7 @@
 
                 // Назва вже є у заголовку, тому не дублюємо її
 
-                if (key === "name") {
+                if (key === "name" || key === "warnings") {
                     continue;
                 }
 
@@ -1790,6 +2047,9 @@
                 row.appendChild(text);
                 detailContent.appendChild(row);
             }
+
+            detailContent.appendChild(detailActions(medicine));
+            detailContent.appendChild(analoguesBlock(medicine));
 
         } catch (error) {
             console.error(
@@ -1890,7 +2150,7 @@
     tabs.forEach(tab => {
         tab.addEventListener("click", () => {
             tabs.forEach(t => t.classList.toggle("active", t === tab));
-            ["catalogView", "analyticsView", "searchView", "logsView", "healthView"].forEach(id => {
+            ["catalogView", "analyticsView", "searchView", "logsView", "healthView", "loadView"].forEach(id => {
                 document.getElementById(id).hidden = id !== tab.dataset.view;
             });
 
@@ -1909,6 +2169,11 @@
             } else {
                 closeLogs();
             }
+            if (tab.dataset.view === "loadView") {
+                openLoad();
+            } else {
+                closeLoad();
+            }
         });
     });
 
@@ -1916,7 +2181,7 @@
     // =========================================================== стан системи (етап 21)
 
     const HEALTH_LABEL = {ok: "працює", degraded: "частково", down: "недоступний"};
-    const KIND_LABEL = {router: "маршрутизатор MongoDB", config: "сервер конфігурації", shard: "шарда MongoDB",
+    const KIND_LABEL = {graph: "графова база (аналоги)", router: "маршрутизатор MongoDB", config: "сервер конфігурації", shard: "шарда MongoDB",
                         search: "повнотекстовий пошук", cache: "кеш"};
     const healthBanner = document.getElementById("healthBanner");
     let healthTimer = null;
@@ -2831,6 +3096,397 @@
         fullTextResult.hidden = true;
         fullTextStatus.textContent = "Введіть пошуковий запит.";
     });
+    // =========================================================== навантаження
+
+    // Слайдер 0..100 -> швидкість за логарифмічною шкалою (дрібний крок унизу, великий угорі)
+    const WRITE_RANGE = [10, 5000];
+    const READ_RANGE = [1, 1000];
+    const toRate = (pos, [lo, hi]) => Math.round(lo * Math.pow(hi / lo, pos / 100));
+    const toPos = (rate, [lo, hi]) => Math.round(100 * Math.log(rate / lo) / Math.log(hi / lo));
+    const writeRate = document.getElementById("writeRate");
+    const readRate = document.getElementById("readRate");
+    const writeToggle = document.getElementById("writeToggle");
+    const readToggle = document.getElementById("readToggle");
+    const loadLive = document.getElementById("loadLive");
+    const loadChart = document.getElementById("loadChart");
+    let loadSource = null;
+    let loadState = null;
+    const loadHistory = [];
+
+    async function putLoad(body) {
+        const response = await fetch("/api/load", {
+            method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body),
+        });
+        if (!response.ok) {
+            loadLive.textContent = `Помилка ${response.status}: ${(await apiError(response)).userMessage || ""}`;
+            return;
+        }
+        renderLoadState(await response.json());
+    }
+
+    function renderLoadState(state) {
+        loadState = state;
+        writeToggle.textContent = state.write_enabled ? "Зупинити" : "Запустити";
+        writeToggle.classList.toggle("switch-on", state.write_enabled);
+        readToggle.textContent = state.read_enabled ? "Зупинити" : "Запустити";
+        readToggle.classList.toggle("switch-on", state.read_enabled);
+        if (document.activeElement !== writeRate) {
+            writeRate.value = toPos(state.write_rate, WRITE_RANGE);
+            writeRateLabel.textContent = `${numberFormat.format(state.write_rate)} док/с`;
+        }
+        if (document.activeElement !== readRate) {
+            readRate.value = toPos(state.read_rate, READ_RANGE);
+            readRateLabel.textContent = `${numberFormat.format(state.read_rate)} зап./с`;
+        }
+        document.getElementById("writeSource").textContent = `Джерело: ${state.source}`;
+    }
+
+    const writeRateLabel = document.getElementById("writeRateLabel");
+    const readRateLabel = document.getElementById("readRateLabel");
+    writeRate.addEventListener("input", () => {
+        writeRateLabel.textContent = `${numberFormat.format(toRate(writeRate.value, WRITE_RANGE))} док/с`;
+    });
+    readRate.addEventListener("input", () => {
+        readRateLabel.textContent = `${numberFormat.format(toRate(readRate.value, READ_RANGE))} зап./с`;
+    });
+    writeRate.addEventListener("change", () => putLoad({write_rate: toRate(writeRate.value, WRITE_RANGE)}));
+    readRate.addEventListener("change", () => putLoad({read_rate: toRate(readRate.value, READ_RANGE)}));
+    writeToggle.addEventListener("click", () => putLoad({write_enabled: !(loadState && loadState.write_enabled)}));
+    readToggle.addEventListener("click", () => putLoad({read_enabled: !(loadState && loadState.read_enabled)}));
+    document.getElementById("loadReset").addEventListener("click", async () => {
+        const response = await fetch("/api/load/reset", {method: "POST"});
+        if (response.ok) {
+            renderLoadState(await response.json());
+        } else {
+            loadLive.textContent = `Помилка ${response.status}: ${(await apiError(response)).userMessage || ""}`;
+        }
+    });
+
+    function metric(label, value) {
+        const box = el("div", "load-metric");
+        box.appendChild(el("span", null, label));
+        box.appendChild(el("strong", null, value));
+        return box;
+    }
+
+    function renderStats(stats) {
+        const s = stats.load || {};
+        renderLoadState(s);
+        const fmt = v => numberFormat.format(Math.round(v));
+        const box = document.getElementById("loadMetrics");
+        box.replaceChildren(
+            metric("Запис зараз (за БД), док/с", fmt(stats.write_per_sec)),
+            metric("Згенеровано документів", fmt(s.generated || 0)),
+            metric("Збережено всього (ingest_log)", fmt(stats.total_ingested)),
+            metric("У колекції medicines_stream", fmt(stats.stored)),
+            metric("Черга, пакетів", `${s.queue_size || 0} / ${s.queue_max || 0}`),
+            metric("Втрачених пакетів", fmt(s.write_errors || 0)),
+            metric("Читання зараз, запитів/с", fmt(s.reads_per_sec || 0)),
+            metric("Затримка читання сер. / p95, мс", `${fmt(s.read_latency_avg_ms || 0)} / ${fmt(s.read_latency_p95_ms || 0)}`),
+            metric("Повторних запитів", `${Math.round((s.read_repeat_ratio || 0) * 100)} %`),
+            metric("Помилок читання", fmt(s.read_errors || 0)),
+            metric("Пошуків у журналі", fmt(stats.total_searches)),
+            metric("Влучань у кеш (ост. 200)", `${Math.round(stats.cache_hit_ratio * 100)} %`),
+        );
+        const rows = document.getElementById("recentQueries");
+        rows.replaceChildren(...stats.recent_queries.map(q => {
+            const tr = document.createElement("tr");
+            tr.appendChild(el("td", null, q.raw_query));
+            tr.appendChild(el("td", q.status === "Знайдено" ? "query-found" : "query-empty", q.status));
+            tr.appendChild(el("td", null, q.cache_hit ? "HIT" : "MISS"));
+            tr.appendChild(el("td", null, String(q.latency_ms)));
+            tr.appendChild(el("td", null, new Date(q.created_at).toLocaleTimeString("uk-UA")));
+            return tr;
+        }));
+        loadLive.textContent = stats.errors.length
+            ? `Частина статистики недоступна: ${stats.errors.join(", ")}`
+            : `Оновлено ${new Date().toLocaleTimeString("uk-UA")}`;
+        loadHistory.push({w: stats.write_per_sec, r: s.reads_per_sec || 0, p: s.read_latency_p95_ms || 0});
+        if (loadHistory.length > 120) {
+            loadHistory.shift();
+        }
+        drawLoadChart();
+    }
+
+    function drawLoadChart() {
+        const ratio = window.devicePixelRatio || 1;
+        const width = loadChart.clientWidth, height = loadChart.clientHeight;
+        loadChart.width = width * ratio;
+        loadChart.height = height * ratio;
+        const ctx = loadChart.getContext("2d");
+        ctx.scale(ratio, ratio);
+        ctx.clearRect(0, 0, width, height);
+        const pad = {l: 50, r: 46, t: 10, b: 18};
+        const w = width - pad.l - pad.r, h = height - pad.t - pad.b;
+        const maxLeft = Math.max(10, ...loadHistory.map(p => Math.max(p.w, p.r))) * 1.1;
+        const maxRight = Math.max(10, ...loadHistory.map(p => p.p)) * 1.1;
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.fillStyle = "#64748b";
+        ctx.font = "11px Arial";
+        for (let i = 0; i <= 4; i++) {
+            const y = pad.t + h - (h * i) / 4;
+            ctx.beginPath();
+            ctx.moveTo(pad.l, y);
+            ctx.lineTo(pad.l + w, y);
+            ctx.stroke();
+            ctx.textAlign = "right";
+            ctx.fillText(numberFormat.format(Math.round((maxLeft * i) / 4)), pad.l - 6, y + 4);
+            ctx.textAlign = "left";
+            ctx.fillText(`${Math.round((maxRight * i) / 4)} мс`, pad.l + w + 6, y + 4);
+        }
+        ctx.textAlign = "left";
+        ctx.fillText("останні 2 хв", pad.l, height - 4);
+        const line = (key, max, color) => {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            loadHistory.forEach((p, i) => {
+                const x = pad.l + (w * (i + 120 - loadHistory.length)) / 119;
+                const y = pad.t + h - (h * p[key]) / max;
+                i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+            });
+            ctx.stroke();
+        };
+        line("w", maxLeft, "#0f766e");
+        line("r", maxLeft, "#7c3aed");
+        line("p", maxRight, "#dc2626");
+        ctx.lineWidth = 1;
+    }
+
+    async function openLoad() {
+        const response = await fetch("/api/load");
+        if (response.ok) {
+            renderLoadState(await response.json());
+        }
+        if (loadSource) {
+            return;
+        }
+        loadSource = new EventSource("/api/stream/stats");
+        loadSource.onmessage = event => renderStats(JSON.parse(event.data));
+        loadSource.onerror = () => {
+            loadLive.textContent = "З'єднання втрачено, перепідключення...";
+        };
+    }
+
+    function closeLoad() {
+        if (loadSource) {
+            loadSource.close();
+            loadSource = null;
+        }
+    }
+    // =========================================================== аналоги (Neo4j)
+
+    function analoguesBlock(medicine) {
+        const block = el("div", "analogues");
+        block.appendChild(el("h3", null, "Аналоги (граф Neo4j)"));
+        const controls = el("div", "analogue-controls");
+        const depth = document.createElement("select");
+        [["1", "прямі аналоги"], ["2", "+ аналоги аналогів"]].forEach(([v, t]) => {
+            const o = el("option", null, t);
+            o.value = v;
+            depth.appendChild(o);
+        });
+        const exclude = document.createElement("select");
+        const none = el("option", null, "будь-які побічні ефекти");
+        none.value = "";
+        exclude.appendChild(none);
+        normalizeList(medicine.side_effects || []).forEach(effect => {
+            const o = el("option", null, `без: ${effect}`);
+            o.value = effect;
+            exclude.appendChild(o);
+        });
+        const button = el("button", null, "Показати аналоги");
+        button.type = "button";
+        const status = el("p", "status");
+        const list = el("ul", "analogue-list");
+        controls.append(depth, exclude, button);
+        block.append(controls, status, list);
+
+        button.addEventListener("click", async () => {
+            status.textContent = "Обхід графа...";
+            list.replaceChildren();
+            const params = new URLSearchParams({depth: depth.value});
+            if (exclude.value) {
+                params.append("exclude_symptom", exclude.value);
+            }
+            const started = performance.now();
+            try {
+                const response = await fetch(`/api/medicines/${medicine.medicine_id}/analogues?${params}`);
+                if (!response.ok) {
+                    throw await apiError(response);
+                }
+                const items = await response.json();
+                const took = Math.round(performance.now() - started);
+                status.textContent = items.length
+                    ? `Знайдено ${items.length} (за ${took} мс)`
+                    : `Аналогів не знайдено (за ${took} мс)`;
+                items.forEach(item => {
+                    const li = el("li");
+                    const link = el("a", null, item.name);
+                    link.href = "#";
+                    link.addEventListener("click", event => {
+                        event.preventDefault();
+                        openMedicineDetails(item.medicine_id);
+                    });
+                    li.append(link, el("span", null, ` · ${therapeuticLabel(item.therapeutic_class)} · ${formatPrice(item.price)}`));
+                    list.appendChild(li);
+                });
+            } catch (error) {
+                status.textContent = error.userMessage || "Не вдалося отримати аналоги.";
+            }
+        });
+        return block;
+    }
+    // =========================================================== створення, редагування, видалення
+
+    const editDialog = document.getElementById("editDialog");
+    const editForm = document.getElementById("editForm");
+    const editStatus = document.getElementById("editStatus");
+    const editTitle = document.getElementById("editTitle");
+    document.getElementById("closeEdit").addEventListener("click", () => editDialog.close());
+
+    // [поле, підпис, тип, лише при створенні]
+    const EDIT_FIELDS = [
+        ["name", "Назва", "text", true],
+        ["manufacturer", "Виробник", "text", false],
+        ["therapeutic_class", "Терапевтичний клас", "text", false],
+        ["chemical_class", "Хімічний клас", "text", false],
+        ["price", "Ціна, грн (50-1500)", "number", false],
+        ["is_prescription", "За рецептом", "checkbox", false],
+        ["in_stock", "Є в наявності", "checkbox", false],
+        ["uses", "Показання (через кому)", "list", false],
+        ["side_effects", "Побічні ефекти (через кому)", "list", false],
+        ["substitutes", "Замінники - назви препаратів (через кому)", "list", false],
+    ];
+
+    function openEditor(medicine) {
+        const creating = !medicine;
+        editTitle.textContent = creating ? "Новий препарат" : `Редагування: ${medicine.name}`;
+        editStatus.textContent = creating
+            ? "Запис: MongoDB, потім Elasticsearch і Neo4j."
+            : `Версія ${medicine.version}: якщо хтось змінить препарат раніше, збереження поверне 409.`;
+        editForm.replaceChildren();
+        EDIT_FIELDS.forEach(([key, label, type, createOnly]) => {
+            if (createOnly && !creating) {
+                return;
+            }
+            const wrap = el("label", type === "checkbox" ? "check" : (type === "list" ? "wide" : null));
+            const input = document.createElement("input");
+            input.name = key;
+            input.type = type === "list" ? "text" : type;
+            const value = medicine ? medicine[key] : (key === "in_stock" ? true : "");
+            if (type === "checkbox") {
+                input.checked = Boolean(value);
+                wrap.append(input, document.createTextNode(` ${label}`));
+            } else {
+                input.value = type === "list" ? normalizeList(value || []).join(", ") : (value ?? "");
+                if (type === "number") {
+                    input.min = "50";
+                    input.max = "1500";
+                    input.step = "0.01";
+                }
+                if (key === "name" || key === "manufacturer" || key === "price") {
+                    input.required = true;
+                }
+                wrap.append(document.createTextNode(label), input);
+            }
+            editForm.appendChild(wrap);
+        });
+        const save = el("button", "wide", creating ? "Створити" : "Зберегти");
+        save.type = "submit";
+        editForm.appendChild(save);
+        editForm.onsubmit = event => {
+            event.preventDefault();
+            saveMedicine(medicine);
+        };
+        editDialog.showModal();
+    }
+
+    function formPayload(creating) {
+        const body = {};
+        EDIT_FIELDS.forEach(([key, , type, createOnly]) => {
+            if (createOnly && !creating) {
+                return;
+            }
+            const input = editForm.elements[key];
+            if (type === "checkbox") {
+                body[key] = input.checked;
+            } else if (type === "number") {
+                body[key] = Number(input.value);
+            } else if (type === "list") {
+                body[key] = input.value.split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
+            } else {
+                const value = input.value.trim();
+                if (value || key === "name") {
+                    body[key] = key === "name" ? value : value.toLowerCase();
+                }
+            }
+        });
+        return body;
+    }
+
+    async function saveMedicine(medicine) {
+        const creating = !medicine;
+        const body = formPayload(creating);
+        if (!creating) {
+            body.expected_version = medicine.version;
+        }
+        editStatus.textContent = "Збереження...";
+        try {
+            const response = await fetch(creating ? "/api/medicines" : `/api/medicines/${medicine.medicine_id}`, {
+                method: creating ? "POST" : "PATCH",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(body),
+            });
+            if (!response.ok) {
+                const error = await apiError(response);
+                editStatus.textContent = error.userMessage || `Помилка ${response.status}`;
+                return;
+            }
+            const card = await response.json();
+            editDialog.close();
+            await openMedicineDetails(card.medicine_id);
+            if (card.warnings && card.warnings.length) {
+                detailStatus.textContent = `Збережено в MongoDB, але не синхронізовано: ${card.warnings.join("; ")}`;
+            } else {
+                detailStatus.textContent = creating ? "Препарат створено." : `Збережено, версія ${card.version}.`;
+            }
+            loadMedicines();
+        } catch (error) {
+            editStatus.textContent = "Не вдалося зберегти препарат.";
+        }
+    }
+
+    function detailActions(medicine) {
+        const box = el("div", "detail-actions");
+        const edit = el("button", null, "Редагувати");
+        edit.type = "button";
+        edit.addEventListener("click", () => openEditor(medicine));
+        const remove = el("button", "danger", "Видалити");
+        remove.type = "button";
+        let armed = false;
+        remove.addEventListener("click", async () => {
+            if (!armed) {
+                armed = true;
+                remove.textContent = "Точно видалити? Натисніть ще раз";
+                return;
+            }
+            const response = await fetch(`/api/medicines/${medicine.medicine_id}`, {method: "DELETE"});
+            if (response.ok) {
+                detailContent.replaceChildren();
+                detailTitle.textContent = medicine.name;
+                detailStatus.textContent = "Препарат видалено з MongoDB, Elasticsearch і Neo4j.";
+                loadMedicines();
+            } else {
+                const error = await apiError(response);
+                detailStatus.textContent = error.userMessage || `Помилка ${response.status}`;
+            }
+        });
+        box.append(edit, remove);
+        return box;
+    }
+
+    document.getElementById("addMedicine").addEventListener("click", () => openEditor(null));
 </script>
 
 </body>

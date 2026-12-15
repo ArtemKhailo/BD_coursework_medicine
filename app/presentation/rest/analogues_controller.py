@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 
-from app.application.dto.analogue import AnalogueDto
+from app.application.dto.analogue import AnalogueDto, AnalogueQuery
 from app.application.ports.inbound.get_analogues import GetAnalogues
 
 
@@ -23,4 +23,5 @@ class AnaloguesController:
         exclude_symptom: list[str] = Query(default=[]),
     ) -> list[AnalogueDto]:
         """GET /api/medicines/{id}/analogues?depth=1&exclude_symptom=nausea"""
-        raise NotImplementedError
+        return await self._get_analogues.handle(
+            AnalogueQuery(medicine_id=medicine_id, depth=depth, exclude_symptoms=exclude_symptom))

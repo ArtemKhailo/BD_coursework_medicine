@@ -20,7 +20,7 @@ def test_routes_exist():
     med = _paths(MedicineController(None, None, None, None, None))
     assert {"/api/medicines", "/api/medicines/{medicine_id}"} <= med
     assert "/api/medicines/{medicine_id}/analogues" in _paths(AnaloguesController(None))
-    assert "/api/rate" in _paths(RateController(None))
+    assert "/api/rate" in _paths(RateController(None, None))
     assert {"/api/stats", "/api/stream/stats"} <= _paths(StatsStreamController(None))
 
 

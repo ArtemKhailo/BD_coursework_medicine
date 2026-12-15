@@ -3,11 +3,14 @@ mongo:
   database: medicine
   repository: odm       # driver - PyMongo, odm - Beanie (етап 17)
   timeout_ms: 5000      # граничний час операції MongoDB (етап 21): при недоступній шарді - 503 за 5 с
+  read_preference: primary                      # картки, каталог, пошук - з PRIMARY (свіжі дані)
+  analytics_read_preference: secondaryPreferred # аналітика по шардах і продажах - з SECONDARY, якщо є
+  write_concern: majority                       # запис підтверджує більшість вузлів replica set
 elastic:
   url: http://127.0.0.1:9200
   index: medicines
 neo4j:
-  uri: bolt://localhost:7687
+  uri: bolt://127.0.0.1:7687   # не localhost: Windows спершу пробує IPv6 (::1), і кожне з'єднання чекає ~2 с
   user: neo4j
   password: change_me      # реальне значення - у .env
 redis:
@@ -20,6 +23,13 @@ rabbit:
   max_length: 1000
 ingest:
   batch_size: 5000
+load:                      # вкладка «Навантаження»: генератор запису і фонове читання
+  collection: medicines_stream   # окрема шардована колекція, каталог medicines не змінюється
+  default_rate: 100        # док/с; слайдер змінює ключ config:rate у Redis (10..5000)
+  max_batch: 500           # найбільший пакет insert_many
+  writers: 4               # паралельних записувачів
+  queue_max: 50            # місткість черги в пакетах: повна черга сповільнює генератор
+  read_rate: 20            # запитів/с фонового читача (слайдер 1..1000)
 logging:
   level: INFO              # ERROR / WARNING / INFO / DEBUG (змінна LOG_LEVEL або вкладка «Логи»)
   file: logs/app.log       # порожньо - без файлу; ротація за розміром

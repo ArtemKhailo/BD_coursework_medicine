@@ -18,6 +18,9 @@ class MongoSettings:
     database: str = "medicine"
     repository: str = "driver"               # driver (PyMongo) або odm (Beanie, етап 17)
     timeout_ms: int = 5000                   # граничний час операції (етап 21): сайт не «висить»
+    read_preference: str = "primary"         # картки, каталог, пошук: завжди свіжі дані з PRIMARY
+    analytics_read_preference: str = "secondaryPreferred"   # аналітика - з SECONDARY, якщо вони є
+    write_concern: str = "majority"          # запис підтверджує більшість вузлів replica set
 
 
 @dataclass
@@ -28,7 +31,7 @@ class ElasticSettings:
 
 @dataclass
 class Neo4jSettings:
-    uri: str = "bolt://localhost:7687"
+    uri: str = "bolt://127.0.0.1:7687"
     user: str = "neo4j"
     password: str = "change_me"
 
@@ -50,6 +53,19 @@ class RabbitSettings:
 @dataclass
 class IngestSettings:
     batch_size: int = 5000
+
+
+@dataclass
+class LoadSettings:
+    """Генератор навантаження і фонове читання (вкладка «Навантаження»)."""
+    collection: str = "medicines_stream"   # куди пише генератор (основний каталог не змінюється)
+    prepared_dir: str = "prepared"         # звідки береться medicines.jsonl і search_queries.csv
+    default_rate: int = 100                # док/с, поки в Redis немає config:rate
+    max_batch: int = 500                   # найбільший пакет insert_many
+    writers: int = 4                       # паралельних записувачів
+    queue_max: int = 50                    # місткість черги в пакетах (зворотний тиск)
+    read_rate: int = 20                    # запитів/с фонового читача за замовчуванням
+    read_max_in_flight: int = 200          # одночасних запитів читача не більше
 
 
 @dataclass
@@ -76,6 +92,7 @@ class Settings:
     redis: RedisSettings = field(default_factory=RedisSettings)
     rabbit: RabbitSettings = field(default_factory=RabbitSettings)
     ingest: IngestSettings = field(default_factory=IngestSettings)
+    load: LoadSettings = field(default_factory=LoadSettings)
     logging: LoggingSettings = field(default_factory=LoggingSettings)
 
 

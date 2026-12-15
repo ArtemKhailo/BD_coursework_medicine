@@ -12,7 +12,6 @@ class IngestDocumentDto(MedicineCreateDto):
     """Документ з генератора: як створення, плюс id із датасету і текст для ES."""
     medicine_id: UUID
     source_id: int
-    full_description: str = ""  # потрапляє лише в Elasticsearch
 
 
 class IngestBatchDto(BaseModel):

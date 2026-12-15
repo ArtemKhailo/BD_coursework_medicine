@@ -33,6 +33,7 @@ class MedicineDocument(Document):
     uses: list[str] = Field(default_factory=list)
     side_effects: list[str] = Field(default_factory=list)
     substitutes: list[str] = Field(default_factory=list)
+    version: int = 0                          # оптимістичне блокування
 
     class Settings:
         name = "medicines"
@@ -59,6 +60,7 @@ class MedicineDocument(Document):
             uses=list(medicine.uses),
             side_effects=list(medicine.side_effects),
             substitutes=list(medicine.substitutes),
+            version=int(medicine.version),
         )
 
     def to_entity(self) -> Medicine:
@@ -77,6 +79,7 @@ class MedicineDocument(Document):
             side_effects=list(self.side_effects),
             substitutes=list(self.substitutes),
             in_stock=self.in_stock,
+            version=int(self.version or 0),
         )
 
 

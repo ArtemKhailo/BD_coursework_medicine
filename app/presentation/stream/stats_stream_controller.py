@@ -1,9 +1,10 @@
 """Статистика в реальному часі: SSE-потік (раз на секунду) і разовий знімок."""
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 
 from app.application.dto.monitoring import StatsDto
@@ -19,13 +20,16 @@ class StatsStreamController:
         self.router.add_api_route("/stream/stats", self.stream, methods=["GET"])
 
     async def snapshot(self) -> StatsDto:
-        raise NotImplementedError
+        return await self._get_stats.handle()
 
-    async def _events(self) -> AsyncIterator[str]:
+    async def _events(self, request: Request | None = None) -> AsyncIterator[str]:
         """Кожну секунду: 'data: <StatsDto як JSON>\\n\\n' (формат Server-Sent Events)."""
-        raise NotImplementedError
-        yield ""  # робить метод асинхронним генератором
+        while request is None or not await request.is_disconnected():
+            stats = await self._get_stats.handle()
+            yield f"data: {stats.model_dump_json()}\n\n"
+            await asyncio.sleep(self._interval)
 
-    async def stream(self) -> StreamingResponse:
+    async def stream(self, request: Request) -> StreamingResponse:
         """GET /api/stream/stats, media_type='text/event-stream'."""
-        raise NotImplementedError
+        return StreamingResponse(self._events(request), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

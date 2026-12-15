@@ -45,7 +45,10 @@ class DocumentRepository(ABC):
 
     # --- Update / Delete ---
     @abstractmethod
-    async def update(self, medicine_id: UUID, changes: dict[str, Any]) -> Medicine | None: ...
+    async def update(self, medicine_id: UUID, changes: dict[str, Any],
+                     expected_version: int | None = None) -> Medicine | None:
+        """Часткове оновлення; version збільшується на 1. Якщо задано expected_version і версія
+        в базі інша - ConcurrentModificationError (оптимістичне блокування, етап 18)."""
 
     @abstractmethod
     async def delete(self, medicine_id: UUID) -> bool: ...

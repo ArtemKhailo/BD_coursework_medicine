@@ -80,12 +80,13 @@ def to_partial(row: dict[str, Any]) -> SalesPartial:
 
 class MongoSalesAnalyticsAdapter(SalesAnalytics):
     def __init__(self, client: AsyncMongoClient, database: str = "medicine",
-                 collection: str = SALES_COLLECTION) -> None:
+                 collection: str = SALES_COLLECTION, read_preference=None) -> None:
         self._db = client[database]
         self._collection_name = collection
-        self._collection = self._db[collection]
+        self._collection = (self._db[collection].with_options(read_preference=read_preference)
+                            if read_preference is not None else self._db[collection])
         # Розміщення діапазонів читає той самий код, що й для каталогу, лише для іншої колекції.
-        self._ranges = MongoShardAnalyticsAdapter(client, database, collection)
+        self._ranges = MongoShardAnalyticsAdapter(client, database, collection, read_preference)
 
     async def partitions(self) -> list[ShardPartition]:
         return await self._ranges.partitions()

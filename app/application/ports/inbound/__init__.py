@@ -1,4 +1,5 @@
 from app.application.ports.inbound.configure_rate import ConfigureRate
+from app.application.ports.inbound.control_load import ControlLoad
 from app.application.ports.inbound.create_medicine import CreateMedicine
 from app.application.ports.inbound.delete_medicine import DeleteMedicine
 from app.application.ports.inbound.get_analogues import GetAnalogues
@@ -17,7 +18,7 @@ from app.application.ports.inbound.stream_logs import StreamLogs
 from app.application.ports.inbound.update_medicine import UpdateMedicine
 
 __all__ = [
-    "ConfigureRate", "CreateMedicine", "DeleteMedicine", "GetAnalogues", "GetMedicineCard",
+    "ConfigureRate", "ControlLoad", "CreateMedicine", "DeleteMedicine", "GetAnalogues", "GetMedicineCard",
     "GetMedicineFacets", "GetSalesStats", "GetShardStats", "GetStats", "GetSystemHealth", "IngestDocument", "ListMedicines", "SearchLogs", "SearchMedicines",
     "SetLogLevel", "StreamLogs", "UpdateMedicine",
 ]

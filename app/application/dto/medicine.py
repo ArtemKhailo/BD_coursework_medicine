@@ -21,6 +21,8 @@ class MedicineCard(BaseModel):
     uses: list[str] = Field(default_factory=list)
     side_effects: list[str] = Field(default_factory=list)
     substitutes: list[str] = Field(default_factory=list)
+    version: int = 0                                   # для оптимістичного блокування при редагуванні
+    warnings: list[str] = Field(default_factory=list)  # які сховища не вдалося синхронізувати
 
 
 class MedicineCreateDto(BaseModel):
@@ -36,6 +38,7 @@ class MedicineCreateDto(BaseModel):
     uses: list[str] = Field(default_factory=list)
     side_effects: list[str] = Field(default_factory=list)
     substitutes: list[str] = Field(default_factory=list)
+    full_description: str = ""   # текст для Elasticsearch; порожній - складається з назви і показань
 
 
 class MedicineUpdateDto(BaseModel):
@@ -50,6 +53,8 @@ class MedicineUpdateDto(BaseModel):
     uses: list[str] | None = None
     side_effects: list[str] | None = None
     substitutes: list[str] | None = None
+    expected_version: int | None = Field(default=None, ge=0,
+                                         description="Версія з картки; інша версія в базі - 409")
 
 
 def normalize_filter_value(value: str | None) -> str | None:

@@ -157,3 +157,27 @@ class RedisHealthProbe(HealthProbe):
         except Exception as exc:  # noqa: BLE001
             return [ComponentHealth("redis", "cache", DOWN, None, f"не відповідає: {_short(exc)}")]
         return [ComponentHealth("redis", "cache", OK, _ms(started), "результати пошуку з TTL")]
+
+
+class Neo4jHealthProbe(HealthProbe):
+    """Графова база: аналоги в картці препарату. Без неї решта системи працює."""
+
+    def __init__(self, driver, database: str = "neo4j") -> None:
+        self._driver = driver
+        self._database = database
+
+    async def check(self) -> list[ComponentHealth]:
+        started = time.perf_counter()
+        try:
+            async def query() -> int:
+                async with self._driver.session(database=self._database) as session:
+                    result = await session.run("MATCH ()-[r:`МАЄ_АНАЛОГ`]->() RETURN count(r) AS n")
+                    record = await result.single()
+                    return int(record["n"])
+            edges = await asyncio.wait_for(query(), TIMEOUT_S)
+        except Exception as exc:  # noqa: BLE001
+            return [ComponentHealth("neo4j", "graph", DOWN, None, f"не відповідає: {_short(exc)}")]
+        if not edges:
+            return [ComponentHealth("neo4j", "graph", DEGRADED, _ms(started),
+                                    "граф порожній: python scripts/load_neo4j.py")]
+        return [ComponentHealth("neo4j", "graph", OK, _ms(started), f"ребер МАЄ_АНАЛОГ: {edges:,}".replace(",", " "))]

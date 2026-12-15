@@ -1,0 +1,167 @@
+# Реплікація решти кластера (бонусний етап): shard2rs, shard3rs і сервер конфігурації cfgrs
+# стають replica set-ами з 3 вузлів, як shard1rs у docker-compose.mongo.replica.yml.
+#
+# Запуск разом з основними файлами (shard1rs - з docker-compose.mongo.replica.yml):
+#   docker compose -f docker/docker-compose.mongo.yml -f docker/docker-compose.mongo.scale.yml \
+#                  -f docker/docker-compose.mongo.replica.yml -f docker/docker-compose.mongo.replica-all.yml up -d
+#
+# Чому 3 вузли: вибори primary потребують більшості голосів. З 3 вузлів після падіння одного
+# лишається 2 з 3 - більшість, новий primary обирається за ~10 с. З 2 вузлів після падіння одного
+# лишається 1 з 2 - більшості немає, шарда стає лише для читання.
+#
+# Пам'ять: кожен додатковий вузол має кеш 0.25 ГБ (~0.4-0.5 ГБ разом із процесом). Якщо ноутбук
+# не тягне - запускайте лише docker-compose.mongo.replica.yml (shard1rs) для демонстрації.
+#
+# Розміщення на 4 серверах, щоб падіння будь-якого сервера не зупинило жодну шарду -
+# docs/replication.md.
+
+services:
+  shard2b:
+    image: mongo:7.0
+    container_name: mongo-shard2b
+    command: ["mongod", "--shardsvr", "--replSet", "shard2rs", "--port", "27018",
+              "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - shard2b_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  shard2c:
+    image: mongo:7.0
+    container_name: mongo-shard2c
+    command: ["mongod", "--shardsvr", "--replSet", "shard2rs", "--port", "27018",
+              "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - shard2c_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  shard3b:
+    image: mongo:7.0
+    container_name: mongo-shard3b
+    command: ["mongod", "--shardsvr", "--replSet", "shard3rs", "--port", "27018",
+              "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - shard3b_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  shard3c:
+    image: mongo:7.0
+    container_name: mongo-shard3c
+    command: ["mongod", "--shardsvr", "--replSet", "shard3rs", "--port", "27018",
+              "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - shard3c_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27018", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  configsvr2:
+    image: mongo:7.0
+    container_name: mongo-configsvr2
+    command: ["mongod", "--configsvr", "--replSet", "cfgrs", "--port", "27019",
+              "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - configsvr2_data:/data/configdb
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27019", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  configsvr3:
+    image: mongo:7.0
+    container_name: mongo-configsvr3
+    command: ["mongod", "--configsvr", "--replSet", "cfgrs", "--port", "27019",
+              "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+    volumes:
+      - configsvr3_data:/data/configdb
+    healthcheck:
+      test: ["CMD", "mongosh", "--port", "27019", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Одноразові контейнери: додають вузли в replica set і чекають, поки вони скопіюють дані.
+  mongo-init-replica2:
+    image: mongo:7.0
+    container_name: mongo-init-replica2
+    command: ["mongosh", "--nodb", "--quiet", "--file", "/init/add-replicas.js"]
+    environment:
+      REPLICA_SET: "shard2rs"
+      SEED: "shard2:27018"
+      MEMBERS: "shard2b:27018,shard2c:27018"
+    volumes:
+      - ./mongo-init:/init:ro
+    depends_on:
+      shard2:
+        condition: service_healthy
+      shard2b:
+        condition: service_healthy
+      shard2c:
+        condition: service_healthy
+    restart: "no"
+
+  mongo-init-replica3:
+    image: mongo:7.0
+    container_name: mongo-init-replica3
+    command: ["mongosh", "--nodb", "--quiet", "--file", "/init/add-replicas.js"]
+    environment:
+      REPLICA_SET: "shard3rs"
+      SEED: "shard3:27018"
+      MEMBERS: "shard3b:27018,shard3c:27018"
+    volumes:
+      - ./mongo-init:/init:ro
+    depends_on:
+      shard3:
+        condition: service_healthy
+      shard3b:
+        condition: service_healthy
+      shard3c:
+        condition: service_healthy
+    restart: "no"
+
+  mongo-init-replica-cfg:
+    image: mongo:7.0
+    container_name: mongo-init-replica-cfg
+    command: ["mongosh", "--nodb", "--quiet", "--file", "/init/add-replicas.js"]
+    environment:
+      REPLICA_SET: "cfgrs"
+      SEED: "configsvr:27019"
+      MEMBERS: "configsvr2:27019,configsvr3:27019"
+    volumes:
+      - ./mongo-init:/init:ro
+    depends_on:
+      configsvr:
+        condition: service_healthy
+      configsvr2:
+        condition: service_healthy
+      configsvr3:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  shard2b_data:
+  shard2c_data:
+  shard3b_data:
+  shard3c_data:
+  configsvr2_data:
+  configsvr3_data:

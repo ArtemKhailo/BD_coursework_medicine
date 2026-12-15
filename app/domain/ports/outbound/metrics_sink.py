@@ -22,3 +22,7 @@ class MetricsSink(ABC):
     @abstractmethod
     async def total_ingested(self) -> int:
         """Кількість успішно збережених документів."""
+
+    async def count_queries(self) -> int:
+        """Загальна кількість пошукових запитів у журналі (для панелі навантаження)."""
+        return 0

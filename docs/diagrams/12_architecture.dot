@@ -3,13 +3,15 @@ digraph architecture {
   graph [fontname="DejaVu Sans", fontsize=11, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.6];
   node [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor=white];
   edge [fontname="DejaVu Sans", fontsize=9, color="#555555"];
-  label=<<B>Архітектура системи: UI → Backend → Cache → DBs</B><BR/><FONT POINT-SIZE="10">станом на 14.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільні елементи працюють; сірий пунктир - каркас у коді, ще не підключено</FONT>>;
+  label=<<B>Архітектура системи: UI → Backend → Cache → DBs</B><BR/><FONT POINT-SIZE="10">станом на 15.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільні елементи працюють; сірий пунктир - передбачено архітектурою, не використовується</FONT>>;
 
   subgraph cluster_ui { label="Браузер (index.html)"; style="rounded,filled"; fillcolor="#E3ECFB"; color="#2F5DA8";
     ui_catalog [label="Каталог\nфільтри, картка"];
     ui_analytics [label="Аналітика по шардах\nкаталог і продажі"];
     ui_search [label="Повнотекстовий\nпошук"];
     ui_logs [label="Логи\n(живий потік)"];
+    ui_load [label="Навантаження\nслайдери, статистика"];
+    ui_health [label="Стан системи"];
   }
 
   subgraph cluster_api { label="API-процес: FastAPI + uvicorn (app.main:create_app)"; style="rounded,filled";
@@ -19,8 +21,12 @@ digraph architecture {
     c_an [label="AnalyticsController\n/api/analytics/stats, /sales"];
     c_search [label="SearchController\n/api/search"];
     c_logs [label="LogsController\n/api/logs, /stream (SSE)"];
-    handlers [label="Обробники (application)\nmap-reduce, пошук, CRUD", fillcolor="#F1F8F1"];
-    ports [label="Вихідні порти (domain)\nDocumentRepository, SearchIndex,\nCacheStore, ShardAnalytics, LogStore", fillcolor="#FFF3D6"];
+    c_load [label="RateController, StatsStreamController\n/api/load, /api/stream/stats (SSE)"];
+    c_an2 [label="AnaloguesController,\nSystemController"];
+    gen [label="LoadGenerator →\nобмежена черга →\n4 IngestWorker", fillcolor="#F1F8F1"];
+    reader [label="ShadowReader\n(фонове читання)", fillcolor="#F1F8F1"];
+    handlers [label="Обробники (application)\nmap-reduce, пошук, CRUD + OCC,\nаналоги, статистика", fillcolor="#F1F8F1"];
+    ports [label="Вихідні порти (domain)\nDocumentRepository, SearchIndex, GraphRepository,\nCacheStore, ShardAnalytics, LoadTarget, LogStore", fillcolor="#FFF3D6"];
     logbuf [label="MemoryLogStore\n+ logs/app.log", fillcolor="#FBE3E3"];
   }
 
@@ -32,22 +38,26 @@ digraph architecture {
     mongos -> shards;
   }
 
-  neo4j [label="Neo4j\nграф аналогів", shape=cylinder, style="rounded,dashed", color="#9E9E9E", fontcolor="#757575", fillcolor="#FAFAFA"];
-  rabbit [label="RabbitMQ\nчерга пакетів", style="rounded,dashed", color="#9E9E9E", fontcolor="#757575", fillcolor="#FAFAFA"];
-  gen [label="generator\n(процес)", style="rounded,dashed", color="#9E9E9E", fontcolor="#757575", fillcolor="#FAFAFA"];
-  worker [label="ingest_worker\n(процес)", style="rounded,dashed", color="#9E9E9E", fontcolor="#757575", fillcolor="#FAFAFA"];
+  neo4j [label="Neo4j\nграф аналогів", shape=cylinder, style=filled, fillcolor="#E8E0F5"];
+  rabbit [label="RabbitMQ\n(замість нього - черга в пам'яті)", style="rounded,dashed", color="#9E9E9E", fontcolor="#757575", fillcolor="#FAFAFA"];
 
   ui_catalog -> c_med [label="REST"];
   ui_analytics -> c_an [label="REST"];
   ui_search -> c_search [label="REST"];
   c_logs -> ui_logs [label="Server-Sent Events", color="#2F5DA8"];
-  {c_med c_an c_search} -> handlers;
+  ui_load -> c_load [label="REST"];
+  c_load -> ui_load [label="SSE", color="#2F5DA8"];
+  ui_health -> c_an2 [label="REST"];
+  {c_med c_an c_search c_load c_an2} -> handlers;
+  c_load -> gen;
+  c_load -> reader;
+  gen -> handlers [label="IngestDocument"];
+  reader -> handlers [label="картка, пошук,\nфільтр"];
   c_logs -> logbuf [style=dashed];
   handlers -> ports;
   ports -> redis [label="1. кеш"];
   ports -> es [label="2. текстовий пошук"];
   ports -> mongos [label="3. картки, map-reduce,\nCRUD"];
-  ports -> neo4j [style=dashed, color="#9E9E9E", label="аналоги"];
-  gen -> rabbit -> worker [style=dashed, color="#9E9E9E"];
-  worker -> mongos [style=dashed, color="#9E9E9E", label="пакетний запис"];
+  ports -> neo4j [label="4. аналоги"];
+  gen -> rabbit [style=dashed, color="#9E9E9E"];
 }

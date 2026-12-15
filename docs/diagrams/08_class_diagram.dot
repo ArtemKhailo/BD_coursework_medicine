@@ -4,7 +4,7 @@ digraph classes {
   node [fontname="DejaVu Sans", fontsize=10];
   edge [fontname="DejaVu Sans", fontsize=9, color="#555555"];
   graph [nodesep=0.12, ranksep=1.1, newrank=true];
-  label=<<B>Діаграма класів застосунку: 97 класів; DTO (35) і класи налаштувань (8) показано на діаграмах зрізів</B><BR/><FONT POINT-SIZE="10">схему згенеровано з коду: 14.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільна стрілка: залежність через конструктор; пунктир із порожнім трикутником: реалізація порту; крапки: використання DTO / створення в Container</FONT>>;
+  label=<<B>Діаграма класів застосунку: 118 класів; DTO (40) і класи налаштувань (9) показано на діаграмах зрізів</B><BR/><FONT POINT-SIZE="10">схему згенеровано з коду: 15.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільна стрілка: залежність через конструктор; пунктир із порожнім трикутником: реалізація порту; крапки: використання DTO / створення в Container</FONT>>;
   subgraph "cluster_presentation" {
     label="Presentation"; style="rounded,filled"; fillcolor="#E3ECFB40"; color="#2F5DA8"; fontname="DejaVu Sans";
     "AnaloguesController" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E3ECFB" COLOR="#2F5DA8"><TR><TD><FONT POINT-SIZE="9"><I>«controller»</I></FONT></TD></TR><TR><TD><B>AnaloguesController</B></TD></TR></TABLE>>];
@@ -14,11 +14,14 @@ digraph classes {
     "RateController" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E3ECFB" COLOR="#2F5DA8"><TR><TD><FONT POINT-SIZE="9"><I>«controller»</I></FONT></TD></TR><TR><TD><B>RateController</B></TD></TR></TABLE>>];
     "SearchController" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E3ECFB" COLOR="#2F5DA8"><TR><TD><FONT POINT-SIZE="9"><I>«controller»</I></FONT></TD></TR><TR><TD><B>SearchController</B></TD></TR></TABLE>>];
     "StatsStreamController" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E3ECFB" COLOR="#2F5DA8"><TR><TD><FONT POINT-SIZE="9"><I>«controller»</I></FONT></TD></TR><TR><TD><B>StatsStreamController</B></TD></TR></TABLE>>];
+    "SystemController" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E3ECFB" COLOR="#2F5DA8"><TR><TD><FONT POINT-SIZE="9"><I>«controller»</I></FONT></TD></TR><TR><TD><B>SystemController</B></TD></TR></TABLE>>];
   }
   subgraph "cluster_application" {
     label="Application"; style="rounded,filled"; fillcolor="#E2F3E440"; color="#2E7D32"; fontname="DejaVu Sans";
     "ConfigureRate" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>ConfigureRate</B></TD></TR></TABLE>>];
     "ConfigureRateHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>ConfigureRateHandler</B></TD></TR></TABLE>>];
+    "ControlLoad" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>ControlLoad</B></TD></TR></TABLE>>];
+    "ControlLoadHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>ControlLoadHandler</B></TD></TR></TABLE>>];
     "CreateMedicine" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>CreateMedicine</B></TD></TR></TABLE>>];
     "CreateMedicineHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>CreateMedicineHandler</B></TD></TR></TABLE>>];
     "DeleteMedicine" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>DeleteMedicine</B></TD></TR></TABLE>>];
@@ -35,6 +38,8 @@ digraph classes {
     "GetShardStatsHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>GetShardStatsHandler</B></TD></TR></TABLE>>];
     "GetStats" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>GetStats</B></TD></TR></TABLE>>];
     "GetStatsHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>GetStatsHandler</B></TD></TR></TABLE>>];
+    "GetSystemHealth" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>GetSystemHealth</B></TD></TR></TABLE>>];
+    "GetSystemHealthHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>GetSystemHealthHandler</B></TD></TR></TABLE>>];
     "IngestDocument" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>IngestDocument</B></TD></TR></TABLE>>];
     "IngestDocumentHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>IngestDocumentHandler</B></TD></TR></TABLE>>];
     "ListMedicines" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>ListMedicines</B></TD></TR></TABLE>>];
@@ -54,6 +59,8 @@ digraph classes {
     label="Domain"; style="rounded,filled"; fillcolor="#FFF3D640"; color="#B8860B"; fontname="DejaVu Sans";
     "CacheStore" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>CacheStore</B></TD></TR></TABLE>>];
     "CatalogFacets" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>CatalogFacets</B></TD></TR></TABLE>>];
+    "ComponentHealth" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>ComponentHealth</B></TD></TR></TABLE>>];
+    "ConcurrentModificationError" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«exception»</I></FONT></TD></TR><TR><TD><B>ConcurrentModificationError</B></TD></TR></TABLE>>];
     "Disease" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>Disease</B></TD></TR></TABLE>>];
     "DocumentRepository" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>DocumentRepository</B></TD></TR></TABLE>>];
     "DocumentValidator" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«domain service»</I></FONT></TD></TR><TR><TD><B>DocumentValidator</B></TD></TR></TABLE>>];
@@ -62,15 +69,21 @@ digraph classes {
     "GraphRepository" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>GraphRepository</B></TD></TR></TABLE>>];
     "GroupPartial" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>GroupPartial</B></TD></TR></TABLE>>];
     "GroupStats" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>GroupStats</B></TD></TR></TABLE>>];
+    "HealthProbe" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>HealthProbe</B></TD></TR></TABLE>>];
+    "LoadDriver" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>LoadDriver</B></TD></TR></TABLE>>];
+    "LoadStatus" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>LoadStatus</B></TD></TR></TABLE>>];
+    "LoadTarget" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>LoadTarget</B></TD></TR></TABLE>>];
     "LogRecord" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>LogRecord</B></TD></TR></TABLE>>];
     "LogStore" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>LogStore</B></TD></TR></TABLE>>];
     "Medicine" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>Medicine</B></TD></TR></TABLE>>];
     "MedicineAlreadyExistsError" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«exception»</I></FONT></TD></TR><TR><TD><B>MedicineAlreadyExistsError</B></TD></TR></TABLE>>];
     "MedicineNotFoundError" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«exception»</I></FONT></TD></TR><TR><TD><B>MedicineNotFoundError</B></TD></TR></TABLE>>];
+    "MemberHealth" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>MemberHealth</B></TD></TR></TABLE>>];
     "MetricsSink" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>MetricsSink</B></TD></TR></TABLE>>];
     "NativeAggregation" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>NativeAggregation</B></TD></TR></TABLE>>];
     "QueryNormalizer" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«domain service»</I></FONT></TD></TR><TR><TD><B>QueryNormalizer</B></TD></TR></TABLE>>];
     "QueuePublisher" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>QueuePublisher</B></TD></TR></TABLE>>];
+    "RiskScenario" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>RiskScenario</B></TD></TR></TABLE>>];
     "SalesAnalytics" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«outbound port»</I></FONT></TD></TR><TR><TD><B>SalesAnalytics</B></TD></TR></TABLE>>];
     "SalesNativeAggregation" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>SalesNativeAggregation</B></TD></TR></TABLE>>];
     "SalesPartial" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFF3D6" COLOR="#B8860B"><TR><TD><FONT POINT-SIZE="9"><I>«entity»</I></FONT></TD></TR><TR><TD><B>SalesPartial</B></TD></TR></TABLE>>];
@@ -95,16 +108,22 @@ digraph classes {
     label="Infrastructure"; style="rounded,filled"; fillcolor="#FBE3E340"; color="#B23A3A"; fontname="DejaVu Sans";
     "BeanieDocumentAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>BeanieDocumentAdapter</B></TD></TR></TABLE>>];
     "CountRow" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«class»</I></FONT></TD></TR><TR><TD><B>CountRow</B></TD></TR></TABLE>>];
+    "ElasticHealthProbe" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>ElasticHealthProbe</B></TD></TR></TABLE>>];
     "MedicineDocument" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«ODM document»</I></FONT></TD></TR><TR><TD><B>MedicineDocument</B></TD></TR></TABLE>>];
     "MemoryLogStore" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MemoryLogStore</B></TD></TR></TABLE>>];
+    "MemoryQueueAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MemoryQueueAdapter</B></TD></TR></TABLE>>];
     "MongoCommandLogger" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«class»</I></FONT></TD></TR><TR><TD><B>MongoCommandLogger</B></TD></TR></TABLE>>];
     "MongoDocumentAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MongoDocumentAdapter</B></TD></TR></TABLE>>];
+    "MongoHealthProbe" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MongoHealthProbe</B></TD></TR></TABLE>>];
     "MongoMetricsAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MongoMetricsAdapter</B></TD></TR></TABLE>>];
     "MongoSalesAnalyticsAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MongoSalesAnalyticsAdapter</B></TD></TR></TABLE>>];
     "MongoShardAnalyticsAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MongoShardAnalyticsAdapter</B></TD></TR></TABLE>>];
+    "MongoStreamTarget" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>MongoStreamTarget</B></TD></TR></TABLE>>];
     "Neo4jGraphAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>Neo4jGraphAdapter</B></TD></TR></TABLE>>];
+    "Neo4jHealthProbe" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>Neo4jHealthProbe</B></TD></TR></TABLE>>];
     "QueueAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>QueueAdapter</B></TD></TR></TABLE>>];
     "RedisCacheAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>RedisCacheAdapter</B></TD></TR></TABLE>>];
+    "RedisHealthProbe" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>RedisHealthProbe</B></TD></TR></TABLE>>];
     "RequestIdFilter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«class»</I></FONT></TD></TR><TR><TD><B>RequestIdFilter</B></TD></TR></TABLE>>];
     "RequestLoggingMiddleware" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«class»</I></FONT></TD></TR><TR><TD><B>RequestLoggingMiddleware</B></TD></TR></TABLE>>];
     "SearchIndexAdapter" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBE3E3" COLOR="#B23A3A"><TR><TD><FONT POINT-SIZE="9"><I>«adapter»</I></FONT></TD></TR><TR><TD><B>SearchIndexAdapter</B></TD></TR></TABLE>>];
@@ -116,18 +135,19 @@ digraph classes {
   subgraph "cluster_workers" {
     label="Workers"; style="rounded,filled"; fillcolor="#EBE3F740"; color="#6A4BA3"; fontname="DejaVu Sans";
     "BatchSource" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EBE3F7" COLOR="#6A4BA3"><TR><TD><FONT POINT-SIZE="9"><I>«protocol»</I></FONT></TD></TR><TR><TD><B>BatchSource</B></TD></TR></TABLE>>];
+    "BoundedQueue" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EBE3F7" COLOR="#6A4BA3"><TR><TD><FONT POINT-SIZE="9"><I>«protocol»</I></FONT></TD></TR><TR><TD><B>BoundedQueue</B></TD></TR></TABLE>>];
     "IngestWorker" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EBE3F7" COLOR="#6A4BA3"><TR><TD><FONT POINT-SIZE="9"><I>«process»</I></FONT></TD></TR><TR><TD><B>IngestWorker</B></TD></TR></TABLE>>];
     "LoadGenerator" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EBE3F7" COLOR="#6A4BA3"><TR><TD><FONT POINT-SIZE="9"><I>«process»</I></FONT></TD></TR><TR><TD><B>LoadGenerator</B></TD></TR></TABLE>>];
-  }
-  subgraph "cluster_entry" {
-    label="Точка входу"; style="rounded,filled"; fillcolor="#EEEEEE40"; color="#666666"; fontname="DejaVu Sans";
-    "UnavailableHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EEEEEE" COLOR="#666666"><TR><TD><FONT POINT-SIZE="9"><I>«class»</I></FONT></TD></TR><TR><TD><B>UnavailableHandler</B></TD></TR></TABLE>>];
+    "LoadRunner" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EBE3F7" COLOR="#6A4BA3"><TR><TD><FONT POINT-SIZE="9"><I>«process»</I></FONT></TD></TR><TR><TD><B>LoadRunner</B></TD></TR></TABLE>>];
+    "ShadowReader" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EBE3F7" COLOR="#6A4BA3"><TR><TD><FONT POINT-SIZE="9"><I>«process»</I></FONT></TD></TR><TR><TD><B>ShadowReader</B></TD></TR></TABLE>>];
   }
   "AnaloguesController" -> "GetAnalogues" [arrowhead=vee];
   "AnalyticsController" -> "GetShardStats" [arrowhead=vee];
   "AnalyticsController" -> "GetSalesStats" [arrowhead=vee];
   "BeanieDocumentAdapter" -> "DocumentRepository" [style=dashed, arrowhead=empty];
   "BeanieDocumentAdapter" -> "MedicineDocument" [arrowhead=vee];
+  "BoundedQueue" -> "BatchSource" [style=dashed, arrowhead=empty];
+  "ConcurrentModificationError" -> "DomainError" [style=dashed, arrowhead=empty];
   "ConfigureRateHandler" -> "ConfigureRate" [style=dashed, arrowhead=empty];
   "ConfigureRateHandler" -> "CacheStore" [arrowhead=vee];
   "Container" -> "MongoShardAnalyticsAdapter" [style=dotted, arrowhead=open, color="#B23A3A", label="створює"];
@@ -146,9 +166,13 @@ digraph classes {
   "Container" -> "GetStatsHandler" [style=dotted, arrowhead=open, color="#B23A3A", label="створює"];
   "Container" -> "IngestDocumentHandler" [style=dotted, arrowhead=open, color="#B23A3A", label="створює"];
   "Container" -> "ConfigureRateHandler" [style=dotted, arrowhead=open, color="#B23A3A", label="створює"];
+  "Container" -> "ControlLoadHandler" [style=dotted, arrowhead=open, color="#B23A3A", label="створює"];
   "Container" -> "CreateMedicineHandler" [style=dotted, arrowhead=open, color="#B23A3A", label="створює"];
   "Container" -> "UpdateMedicineHandler" [style=dotted, arrowhead=open, color="#B23A3A", label="створює"];
   "Container" -> "DeleteMedicineHandler" [style=dotted, arrowhead=open, color="#B23A3A", label="створює"];
+  "ControlLoadHandler" -> "ControlLoad" [style=dashed, arrowhead=empty];
+  "ControlLoadHandler" -> "LoadDriver" [arrowhead=vee];
+  "ControlLoadHandler" -> "ConfigureRate" [arrowhead=vee];
   "CreateMedicineHandler" -> "CreateMedicine" [style=dashed, arrowhead=empty];
   "CreateMedicineHandler" -> "DocumentRepository" [arrowhead=vee];
   "CreateMedicineHandler" -> "SearchIndex" [arrowhead=vee];
@@ -160,6 +184,7 @@ digraph classes {
   "DeleteMedicineHandler" -> "GraphRepository" [arrowhead=vee];
   "DeleteMedicineHandler" -> "CacheStore" [arrowhead=vee];
   "DocumentValidator" -> "Medicine" [style=dotted, arrowhead=open, color="#999999"];
+  "ElasticHealthProbe" -> "HealthProbe" [style=dashed, arrowhead=empty];
   "GetAnaloguesHandler" -> "GetAnalogues" [style=dashed, arrowhead=empty];
   "GetAnaloguesHandler" -> "GraphRepository" [arrowhead=vee];
   "GetAnaloguesHandler" -> "DocumentRepository" [arrowhead=vee];
@@ -178,6 +203,10 @@ digraph classes {
   "GetStatsHandler" -> "GetStats" [style=dashed, arrowhead=empty];
   "GetStatsHandler" -> "MetricsSink" [arrowhead=vee];
   "GetStatsHandler" -> "CacheStore" [arrowhead=vee];
+  "GetStatsHandler" -> "LoadTarget" [arrowhead=vee];
+  "GetStatsHandler" -> "ControlLoad" [arrowhead=vee];
+  "GetSystemHealthHandler" -> "GetSystemHealth" [style=dashed, arrowhead=empty];
+  "GetSystemHealthHandler" -> "HealthProbe" [arrowhead=vee];
   "IngestDocumentHandler" -> "IngestDocument" [style=dashed, arrowhead=empty];
   "IngestDocumentHandler" -> "DocumentRepository" [arrowhead=vee];
   "IngestDocumentHandler" -> "SearchIndex" [arrowhead=vee];
@@ -191,6 +220,12 @@ digraph classes {
   "ListMedicinesHandler" -> "DocumentRepository" [arrowhead=vee];
   "LoadGenerator" -> "QueuePublisher" [arrowhead=vee];
   "LoadGenerator" -> "CacheStore" [arrowhead=vee];
+  "LoadRunner" -> "LoadDriver" [style=dashed, arrowhead=empty];
+  "LoadRunner" -> "LoadGenerator" [arrowhead=vee];
+  "LoadRunner" -> "IngestWorker" [arrowhead=vee];
+  "LoadRunner" -> "BoundedQueue" [arrowhead=vee];
+  "LoadRunner" -> "ShadowReader" [arrowhead=vee];
+  "LoadRunner" -> "LoadTarget" [arrowhead=vee];
   "LogsController" -> "SearchLogs" [arrowhead=vee];
   "LogsController" -> "StreamLogs" [arrowhead=vee];
   "LogsController" -> "SetLogLevel" [arrowhead=vee];
@@ -204,14 +239,20 @@ digraph classes {
   "MedicineDocument" -> "Medicine" [style=dotted, arrowhead=open, color="#999999"];
   "MedicineNotFoundError" -> "DomainError" [style=dashed, arrowhead=empty];
   "MemoryLogStore" -> "LogStore" [style=dashed, arrowhead=empty];
+  "MemoryQueueAdapter" -> "QueuePublisher" [style=dashed, arrowhead=empty];
   "MongoDocumentAdapter" -> "DocumentRepository" [style=dashed, arrowhead=empty];
+  "MongoHealthProbe" -> "HealthProbe" [style=dashed, arrowhead=empty];
   "MongoMetricsAdapter" -> "MetricsSink" [style=dashed, arrowhead=empty];
   "MongoSalesAnalyticsAdapter" -> "SalesAnalytics" [style=dashed, arrowhead=empty];
   "MongoShardAnalyticsAdapter" -> "ShardAnalytics" [style=dashed, arrowhead=empty];
+  "MongoStreamTarget" -> "LoadTarget" [style=dashed, arrowhead=empty];
   "Neo4jGraphAdapter" -> "GraphRepository" [style=dashed, arrowhead=empty];
+  "Neo4jHealthProbe" -> "HealthProbe" [style=dashed, arrowhead=empty];
   "QueueAdapter" -> "QueuePublisher" [style=dashed, arrowhead=empty];
   "RateController" -> "ConfigureRate" [arrowhead=vee];
+  "RateController" -> "ControlLoad" [arrowhead=vee];
   "RedisCacheAdapter" -> "CacheStore" [style=dashed, arrowhead=empty];
+  "RedisHealthProbe" -> "HealthProbe" [style=dashed, arrowhead=empty];
   "SalesReducer" -> "SalesShardPartial" [style=dotted, arrowhead=open, color="#999999"];
   "SalesReducer" -> "SalesStats" [style=dotted, arrowhead=open, color="#999999"];
   "SearchController" -> "SearchMedicines" [arrowhead=vee];
@@ -227,6 +268,9 @@ digraph classes {
   "SearchUnavailableError" -> "DomainError" [style=dashed, arrowhead=empty];
   "SetLogLevelHandler" -> "SetLogLevel" [style=dashed, arrowhead=empty];
   "SetLogLevelHandler" -> "LogStore" [arrowhead=vee];
+  "ShadowReader" -> "GetMedicineCard" [arrowhead=vee];
+  "ShadowReader" -> "SearchMedicines" [arrowhead=vee];
+  "ShadowReader" -> "ListMedicines" [arrowhead=vee];
   "ShardKeyService" -> "Medicine" [style=dotted, arrowhead=open, color="#999999"];
   "ShardKeyService" -> "ShardKey" [style=dotted, arrowhead=open, color="#999999"];
   "StatsReducer" -> "ShardPartial" [style=dotted, arrowhead=open, color="#999999"];
@@ -234,10 +278,15 @@ digraph classes {
   "StatsStreamController" -> "GetStats" [arrowhead=vee];
   "StreamLogsHandler" -> "StreamLogs" [style=dashed, arrowhead=empty];
   "StreamLogsHandler" -> "LogStore" [arrowhead=vee];
+  "SystemController" -> "GetSystemHealth" [arrowhead=vee];
   "UpdateMedicineHandler" -> "UpdateMedicine" [style=dashed, arrowhead=empty];
   "UpdateMedicineHandler" -> "DocumentRepository" [arrowhead=vee];
   "UpdateMedicineHandler" -> "SearchIndex" [arrowhead=vee];
   "UpdateMedicineHandler" -> "CacheStore" [arrowhead=vee];
+  "UpdateMedicineHandler" -> "GraphRepository" [arrowhead=vee];
   "ValidationError" -> "DomainError" [style=dashed, arrowhead=empty];
+  "MemoryQueueAdapter" -> "BoundedQueue" [style=dashed, arrowhead=empty, label="структурно"];
+  "BoundedQueue" -> "BatchSource" [style=dashed, arrowhead=empty, label="структурно"];
+  "MemoryQueueAdapter" -> "BatchSource" [style=dashed, arrowhead=empty, label="структурно"];
   "QueueAdapter" -> "BatchSource" [style=dashed, arrowhead=empty, label="структурно"];
 }

@@ -37,6 +37,7 @@ def medicine_to_card(medicine: Medicine) -> MedicineCard:
         uses=list(medicine.uses),
         side_effects=list(medicine.side_effects),
         substitutes=list(medicine.substitutes),
+        version=medicine.version,
     )
 
 

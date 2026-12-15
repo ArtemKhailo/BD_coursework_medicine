@@ -3,7 +3,7 @@ digraph deployment {
   graph [fontname="DejaVu Sans", fontsize=11, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.6];
   node [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor=white];
   edge [fontname="DejaVu Sans", fontsize=9, color="#555555"];
-  label=<<B>Схема розгортання: контейнери Docker і процес застосунку</B><BR/><FONT POINT-SIZE="10">станом на 14.12.2026</FONT>>;
+  label=<<B>Схема розгортання: контейнери Docker і процес застосунку</B><BR/><FONT POINT-SIZE="10">станом на 15.12.2026</FONT>>;
 
   subgraph cluster_host { label="Комп'ютер розробника (Windows, Docker Desktop)"; style="rounded,filled";
                            fillcolor="#F7F7F7"; color="#666666";
@@ -16,18 +16,24 @@ digraph deployment {
       mongos [label="mongos\n127.0.0.1:27017"];
       cfg [label="mongo-config", shape=cylinder, style=filled, fillcolor="#F7D9D9"];
       s123 [label="mongo-shard1..3", shape=cylinder, style=filled, fillcolor="#FFF3D6"];
+      reps [label="репліки: shard1b/c (mongo.replica.yml),\nshard2b/c, shard3b/c, configsvr2/3\n(mongo.replica-all.yml)", shape=cylinder, style=filled, fillcolor="#FFF3D6"];
       s45 [label="mongo-shard4..5\n(mongo.scale.yml)", shape=cylinder, style=filled, fillcolor="#FFF3D6"];
       init [label="mongo-init,\nmongo-init-scale\n(разові)", style="rounded,dashed"];
       mongos -> {cfg s123 s45};
+      s123 -> reps [style=dashed, label="oplog"];
       init -> mongos [style=dashed, label="addShard"];
     }
     subgraph cluster_search { label="docker-compose.search.yml"; style="rounded,filled"; fillcolor="#FCEDED"; color="#B23A3A";
       es [label="medicine-elasticsearch\n127.0.0.1:9200", shape=cylinder, style=filled, fillcolor="#FBE3E3"];
       redis [label="medicine-redis\n127.0.0.1:6379", shape=cylinder, style=filled, fillcolor="#FBE3E3"];
     }
+    subgraph cluster_graph { label="docker-compose.graph.yml"; style="rounded,filled"; fillcolor="#F3EEFA"; color="#6A4BA3";
+      neo4j [label="medicine-neo4j\n127.0.0.1:7687, :7474", shape=cylinder, style=filled, fillcolor="#E8E0F5"];
+    }
     api -> mongos;
     api -> es;
     api -> redis;
+    api -> neo4j;
   }
 
   subgraph cluster_cloud { label="Хмарне розгортання (етап 9)"; style="rounded,filled"; fillcolor="#F3EEFB"; color="#6A4BA3";

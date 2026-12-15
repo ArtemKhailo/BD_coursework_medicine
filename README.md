@@ -715,14 +715,95 @@ docker start mongo-shard1       # вузол повертається як SECON
 * Запис під час відключення шарди без втрат: `python scripts/shard_outage_test.py --duration 90`,
   під час роботи `docker stop mongo-shard2`, потім `docker start mongo-shard2` - «Втрачено: 0».
 
+### 12. Навантаження: генератор запису і фонове читання
+
+Вкладка **«Навантаження»** (вимоги методички до UI: слайдер швидкості запису, слайдер читання,
+статистика в реальному часі, останні пошукові запити).
+
+```
+генератор (prepared/medicines.jsonl по колу, нові id) -> обмежена черга (load.queue_max пакетів)
+    -> load.writers записувачів -> IngestDocumentHandler -> MongoDB medicines_stream (+ ingest_log)
+фоновий читач: 40 % картка, 40 % пошук (Redis -> ES -> MongoDB), 20 % фільтр; повторів <= 20 %
+```
+
+* Швидкість запису 10..5000 док/с, ключ `config:rate` у Redis; генератор читає його перед кожним пакетом.
+* Колекція `medicines_stream` шардована за хешованим `_id` і не змінює каталог; кнопка «Очистити колекцію».
+* Повна черга сповільнює генератор (зворотний тиск), пакет з помилкою повторюється один раз.
+* Статистика щосекунди: `GET /api/stream/stats` (SSE), знімок `GET /api/stats`; швидкість запису -
+  за сумою `ingest_log` у MongoDB.
+* API: `GET/PUT /api/load`, `POST /api/load/reset`, `PUT /api/rate`.
+* Без UI: `python -m workers.load_runner --rate 1000 --read 50`.
+
+| Файл | Що робить |
+|---|---|
+| `workers/generator.py` | `LoadGenerator`: пакети з потрібною швидкістю |
+| `workers/ingest_worker.py` | `IngestWorker`: пакет із черги -> `IngestDocument` |
+| `workers/reader.py` | `ShadowReader`: фонове читання, затримка сер./p95 |
+| `workers/load_runner.py` | `LoadRunner` (порт `LoadDriver`): запуск і зупинка задач |
+| `app/infrastructure/messaging/memory_queue.py` | обмежена черга `MemoryQueueAdapter` |
+| `app/infrastructure/persistence/mongo_stream_target.py` | колекція генератора (`LoadTarget`) |
+| `app/application/commands/control_load_handler.py` | `ControlLoadHandler`: команди з UI |
+| `app/application/queries/get_stats_handler.py` | `GetStatsHandler`: статистика з БД |
+| `tests/unit/test_load.py` | 11 тестів: черга, конвеєр без втрат, повтори <= 20 %, статистика |
+
+### 13. Neo4j: граф аналогів
+
+```
+docker compose -f docker/docker-compose.graph.yml up -d --wait
+python scripts/load_neo4j.py              # Medicine/Disease/Symptom + ~3 млн ребер, кілька хвилин
+```
+
+* Граф: `(:Medicine)-[:ЛІКУЄ]->(:Disease)`, `(:Medicine)-[:ВИКЛИКАЄ]->(:Symptom)`,
+  `(:Medicine)-[:МАЄ_АНАЛОГ]->(:Medicine)`; унікальні обмеження на id, індекси за назвою.
+* `GET /api/medicines/{id}/analogues?depth=1|2&exclude_symptom=nausea` - аналоги (глибина 1-2)
+  без указаного побічного ефекту; Neo4j повертає id, MongoDB - дані для показу, результат у Redis на 5 хв.
+* У картці препарату - блок «Аналоги (граф Neo4j)»; на вкладці «Стан системи» - картка neo4j.
+* Neo4j недоступна - 503 з поясненням лише для аналогів, решта працює. Браузер графа: http://localhost:7474
+  (neo4j / change_me; пароль має збігатися з `neo4j.password` у config.yaml або `NEO4J_PASSWORD` у .env).
+
+### 14. Створення, редагування і видалення препаратів (CRUD)
+
+* Кнопка «+ Додати препарат» над фільтрами; у картці препарату - «Редагувати» і «Видалити».
+* `POST /api/medicines` (201; та сама назва - 409), `PATCH /api/medicines/{id}`, `DELETE /api/medicines/{id}` (204).
+* Порядок запису: MongoDB (джерело істини) -> Elasticsearch і Neo4j паралельно, з одним повтором.
+  Якщо похідне сховище не оновилось, зміна в MongoDB лишається, а відповідь містить `warnings`.
+* Оптимістичне блокування (рекомендація етапу 18): поле `version` (+1 при кожному оновленні);
+  форма редагування надсилає `expected_version`, і якщо препарат уже змінив хтось інший - 409.
+  Без `expected_version` оновлення працює як раніше (сценарій Lost Update з `check_adapters.py`).
+* Тести: `tests/unit/test_crud.py`.
+
+### 15. Реплікація всіх шард і сервера конфігурації
+
+```
+docker compose -f docker/docker-compose.mongo.yml -f docker/docker-compose.mongo.scale.yml \
+               -f docker/docker-compose.mongo.replica.yml -f docker/docker-compose.mongo.replica-all.yml up -d
+```
+
+* shard1rs, shard2rs, shard3rs і cfgrs - по 3 вузли; падіння одного вузла - новий primary за ~10 с.
+* `config.yaml`: `write_concern: majority`, `read_preference: primary` (картки, CRUD),
+  `analytics_read_preference: secondaryPreferred` (аналітика читає з SECONDARY).
+* Обґрунтування, синхронність/асинхронність і розміщення на 4 серверах - `docs/replication.md`.
+
+### 16. Навантажувальне тестування
+
+```
+python -m uvicorn app.main:create_app --factory     # в окремому терміналі
+python scripts/load_test.py                         # ~5 хв; --quick - ~2 хв
+```
+
+Кроки: читання 10..800 RPS (відкрита модель, суміш картка/пошук/фільтр), запис 100..5000 док/с
+(через генератор, швидкість за даними БД), читання під час запису, пропускна здатність кожного
+шару (Redis, API, MongoDB, Elasticsearch, Neo4j, запис). Перевантаження - p95 > 100 мс або
+фактичний RPS < 90 % заданого. Результати й графіки - `results/load_test/`.
+
 ## Статус
 
 - [x] Скелет каталогів і класи всіх шарів (domain, application, infrastructure, presentation, workers)
 - [x] Підготовка датасету
 - [x] Автоматичні тести архітектури та генератор схем з датою
-- [x] Docker: власний образ і стенд app + MongoDB (запис, читання, логи на хості)
-- [ ] Реалізація адаптерів і обробників
-- [ ] Повний `docker-compose.yml` (3 шарди MongoDB, Elasticsearch, Neo4j, Redis, RabbitMQ)
-- [ ] Веб-інтерфейс і генератор з керуванням швидкістю
-- [ ] Навантажувальне тестування
-- [ ] Фінальна схема взаємодії елементів
+- [x] Docker: кластер MongoDB (5 шард, реплікація shard1-3 і cfgrs), Elasticsearch, Redis, Neo4j
+- [x] Адаптери й обробники: каталог, пошук, аналітика, аналоги, CRUD з OCC, логування, стан системи
+- [x] Веб-інтерфейс і генератор з керуванням швидкістю (вкладка «Навантаження»)
+- [x] Навантажувальне тестування (`scripts/load_test.py`)
+- [x] Схеми системи з коду (`docs/diagrams`, станом на 15.12.2026)
+- [ ] RabbitMQ: замість брокера - обмежена черга в пам'яті процесу (обґрунтування - розділ 12)

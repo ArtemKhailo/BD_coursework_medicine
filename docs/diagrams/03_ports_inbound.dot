@@ -4,11 +4,13 @@ digraph ports_in {
   node [fontname="DejaVu Sans", fontsize=10];
   edge [fontname="DejaVu Sans", fontsize=9, color="#555555"];
   graph [nodesep=0.12, ranksep=1.0];
-  label=<<B>Вхідні порти: контролери та обробники</B><BR/><FONT POINT-SIZE="10">схему згенеровано з коду: 14.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільна стрілка: залежність через конструктор; пунктир із порожнім трикутником: реалізація порту; крапки: використання DTO / створення в Container</FONT>>;
+  label=<<B>Вхідні порти: контролери та обробники</B><BR/><FONT POINT-SIZE="10">схему згенеровано з коду: 15.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільна стрілка: залежність через конструктор; пунктир із порожнім трикутником: реалізація порту; крапки: використання DTO / створення в Container</FONT>>;
     "AnaloguesController" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E3ECFB" COLOR="#2F5DA8"><TR><TD><FONT POINT-SIZE="9"><I>«controller»</I></FONT></TD></TR><TR><TD><B>AnaloguesController</B></TD></TR></TABLE>>];
     "AnalyticsController" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E3ECFB" COLOR="#2F5DA8"><TR><TD><FONT POINT-SIZE="9"><I>«controller»</I></FONT></TD></TR><TR><TD><B>AnalyticsController</B></TD></TR></TABLE>>];
     "ConfigureRate" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>ConfigureRate</B></TD></TR></TABLE>>];
     "ConfigureRateHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>ConfigureRateHandler</B></TD></TR></TABLE>>];
+    "ControlLoad" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>ControlLoad</B></TD></TR></TABLE>>];
+    "ControlLoadHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>ControlLoadHandler</B></TD></TR></TABLE>>];
     "CreateMedicine" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>CreateMedicine</B></TD></TR></TABLE>>];
     "CreateMedicineHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>CreateMedicineHandler</B></TD></TR></TABLE>>];
     "DeleteMedicine" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>DeleteMedicine</B></TD></TR></TABLE>>];
@@ -25,6 +27,8 @@ digraph ports_in {
     "GetShardStatsHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>GetShardStatsHandler</B></TD></TR></TABLE>>];
     "GetStats" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>GetStats</B></TD></TR></TABLE>>];
     "GetStatsHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>GetStatsHandler</B></TD></TR></TABLE>>];
+    "GetSystemHealth" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>GetSystemHealth</B></TD></TR></TABLE>>];
+    "GetSystemHealthHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>GetSystemHealthHandler</B></TD></TR></TABLE>>];
     "IngestDocument" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>IngestDocument</B></TD></TR></TABLE>>];
     "IngestDocumentHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>IngestDocumentHandler</B></TD></TR></TABLE>>];
     "IngestWorker" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EBE3F7" COLOR="#6A4BA3"><TR><TD><FONT POINT-SIZE="9"><I>«process»</I></FONT></TD></TR><TR><TD><B>IngestWorker</B></TD></TR></TABLE>>];
@@ -40,15 +44,18 @@ digraph ports_in {
     "SearchMedicinesHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>SearchMedicinesHandler</B></TD></TR></TABLE>>];
     "SetLogLevel" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>SetLogLevel</B></TD></TR></TABLE>>];
     "SetLogLevelHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>SetLogLevelHandler</B></TD></TR></TABLE>>];
+    "ShadowReader" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EBE3F7" COLOR="#6A4BA3"><TR><TD><FONT POINT-SIZE="9"><I>«process»</I></FONT></TD></TR><TR><TD><B>ShadowReader</B></TD></TR></TABLE>>];
     "StatsStreamController" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E3ECFB" COLOR="#2F5DA8"><TR><TD><FONT POINT-SIZE="9"><I>«controller»</I></FONT></TD></TR><TR><TD><B>StatsStreamController</B></TD></TR></TABLE>>];
     "StreamLogs" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>StreamLogs</B></TD></TR></TABLE>>];
     "StreamLogsHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>StreamLogsHandler</B></TD></TR></TABLE>>];
+    "SystemController" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E3ECFB" COLOR="#2F5DA8"><TR><TD><FONT POINT-SIZE="9"><I>«controller»</I></FONT></TD></TR><TR><TD><B>SystemController</B></TD></TR></TABLE>>];
     "UpdateMedicine" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«inbound port»</I></FONT></TD></TR><TR><TD><B>UpdateMedicine</B></TD></TR></TABLE>>];
     "UpdateMedicineHandler" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E2F3E4" COLOR="#2E7D32"><TR><TD><FONT POINT-SIZE="9"><I>«handler»</I></FONT></TD></TR><TR><TD><B>UpdateMedicineHandler</B></TD></TR></TABLE>>];
   "AnaloguesController" -> "GetAnalogues" [arrowhead=vee];
   "AnalyticsController" -> "GetShardStats" [arrowhead=vee];
   "AnalyticsController" -> "GetSalesStats" [arrowhead=vee];
   "ConfigureRateHandler" -> "ConfigureRate" [style=dashed, arrowhead=empty];
+  "ControlLoadHandler" -> "ControlLoad" [style=dashed, arrowhead=empty];
   "CreateMedicineHandler" -> "CreateMedicine" [style=dashed, arrowhead=empty];
   "DeleteMedicineHandler" -> "DeleteMedicine" [style=dashed, arrowhead=empty];
   "GetAnaloguesHandler" -> "GetAnalogues" [style=dashed, arrowhead=empty];
@@ -57,6 +64,7 @@ digraph ports_in {
   "GetSalesStatsHandler" -> "GetSalesStats" [style=dashed, arrowhead=empty];
   "GetShardStatsHandler" -> "GetShardStats" [style=dashed, arrowhead=empty];
   "GetStatsHandler" -> "GetStats" [style=dashed, arrowhead=empty];
+  "GetSystemHealthHandler" -> "GetSystemHealth" [style=dashed, arrowhead=empty];
   "IngestDocumentHandler" -> "IngestDocument" [style=dashed, arrowhead=empty];
   "IngestWorker" -> "IngestDocument" [arrowhead=vee];
   "ListMedicinesHandler" -> "ListMedicines" [style=dashed, arrowhead=empty];
@@ -70,11 +78,16 @@ digraph ports_in {
   "MedicineController" -> "DeleteMedicine" [arrowhead=vee];
   "MedicineController" -> "GetMedicineFacets" [arrowhead=vee];
   "RateController" -> "ConfigureRate" [arrowhead=vee];
+  "RateController" -> "ControlLoad" [arrowhead=vee];
   "SearchController" -> "SearchMedicines" [arrowhead=vee];
   "SearchLogsHandler" -> "SearchLogs" [style=dashed, arrowhead=empty];
   "SearchMedicinesHandler" -> "SearchMedicines" [style=dashed, arrowhead=empty];
   "SetLogLevelHandler" -> "SetLogLevel" [style=dashed, arrowhead=empty];
+  "ShadowReader" -> "GetMedicineCard" [arrowhead=vee];
+  "ShadowReader" -> "SearchMedicines" [arrowhead=vee];
+  "ShadowReader" -> "ListMedicines" [arrowhead=vee];
   "StatsStreamController" -> "GetStats" [arrowhead=vee];
   "StreamLogsHandler" -> "StreamLogs" [style=dashed, arrowhead=empty];
+  "SystemController" -> "GetSystemHealth" [arrowhead=vee];
   "UpdateMedicineHandler" -> "UpdateMedicine" [style=dashed, arrowhead=empty];
 }

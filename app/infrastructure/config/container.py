@@ -8,13 +8,16 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from pathlib import Path
 
 from pymongo import AsyncMongoClient
 from elasticsearch import AsyncElasticsearch
+from neo4j import AsyncGraphDatabase
 from redis.asyncio import Redis
 
 from app.application.commands import (
     ConfigureRateHandler,
+    ControlLoadHandler,
     CreateMedicineHandler,
     DeleteMedicineHandler,
     IngestDocumentHandler,
@@ -36,26 +39,34 @@ from app.application.queries import (
     StreamLogsHandler,
 )
 
-from app.domain.ports.outbound import DocumentRepository
+from app.application.ports.inbound import ControlLoad
+from app.domain.ports.outbound import DocumentRepository, LoadDriver
+from app.domain.services.document_validator import DocumentValidator
+from app.domain.services.shard_key_service import ShardKeyService
 from app.domain.services.query_normalizer import QueryNormalizer
 from app.domain.services.sales_reducer import SalesReducer
 from app.domain.services.stats_reducer import StatsReducer
+from app.infrastructure.persistence.mongo_options import read_preference, write_concern_value
 from app.infrastructure.settings import Settings
-from app.infrastructure.messaging import QueueAdapter
+from app.infrastructure.messaging import MemoryQueueAdapter, QueueAdapter
 from app.infrastructure.observability import (
-    ElasticHealthProbe, MongoCommandLogger, MongoHealthProbe, MongoMetricsAdapter, RedisHealthProbe, setup_logging,
+    ElasticHealthProbe, MongoCommandLogger, MongoHealthProbe, MongoMetricsAdapter, Neo4jHealthProbe,
+    RedisHealthProbe, setup_logging,
 )
 
 from app.infrastructure.persistence import (
     MongoDocumentAdapter,
     MongoSalesAnalyticsAdapter,
     MongoShardAnalyticsAdapter,
+    MongoStreamTarget,
     Neo4jGraphAdapter,
     RedisCacheAdapter,
     SearchIndexAdapter,
 )
 
 logger = logging.getLogger(__name__)
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 class Container:
@@ -68,17 +79,23 @@ class Container:
         # MongoDB; слухач пише кожну команду в журнал на рівні DEBUG
         # timeoutMS (етап 21): жодна операція не чекає довше за mongo.timeout_ms,
         # тож при недоступній шарді сторінка отримує 503, а не «висить».
+        # Реплікація: звідки читати і скільки вузлів мають підтвердити запис - з config.yaml
         self._mongo_client = AsyncMongoClient(settings.mongo.uri, serverSelectionTimeoutMS=3000,
                                               timeoutMS=settings.mongo.timeout_ms,
+                                              readPreference=settings.mongo.read_preference,
+                                              w=write_concern_value(settings.mongo.write_concern),
                                               event_listeners=[MongoCommandLogger()])
+        analytics_reads = read_preference(settings.mongo.analytics_read_preference)
 
         self.documents: DocumentRepository = self._document_repository(settings)
 
         # Аналітика по шардах
-        self.shard_analytics: MongoShardAnalyticsAdapter = (MongoShardAnalyticsAdapter(self._mongo_client,settings.mongo.database,))
+        self.shard_analytics: MongoShardAnalyticsAdapter = MongoShardAnalyticsAdapter(
+            self._mongo_client, settings.mongo.database, read_preference=analytics_reads)
 
         # Статистика продажів (колекція sales, map-reduce за датами)
-        self.sales_analytics = MongoSalesAnalyticsAdapter(self._mongo_client, settings.mongo.database)
+        self.sales_analytics = MongoSalesAnalyticsAdapter(self._mongo_client, settings.mongo.database,
+                                                          read_preference=analytics_reads)
 
         # Elasticsearch
         # одна повторна спроба і 10 с замість 3 спроб по 30 с: недоступний пошук видно одразу
@@ -94,16 +111,34 @@ class Container:
         # Метрики пошукових запитів
         self.metrics = MongoMetricsAdapter(self._mongo_client, settings.mongo.database)
 
+        # Neo4j: граф аналогів. Драйвер підключається під час першого запиту, тож застосунок
+        # стартує і без Neo4j (аналоги тоді повертають 503).
+        self._neo4j_driver = AsyncGraphDatabase.driver(
+            settings.neo4j.uri, auth=(settings.neo4j.user, settings.neo4j.password),
+            connection_timeout=3, connection_acquisition_timeout=5, max_transaction_retry_time=2)
+        self.graph: Neo4jGraphAdapter | None = Neo4jGraphAdapter(self._neo4j_driver)
+
         # Стан системи (етап 21): один обробник, щоб він пам'ятав попередній стан компонентів
         self.system_health = GetSystemHealthHandler([
             MongoHealthProbe(self._mongo_client, settings.mongo.database),
             ElasticHealthProbe(self._elastic_client),
             RedisHealthProbe(self._redis_client),
+            Neo4jHealthProbe(self._neo4j_driver),
         ])
         self._init_task: asyncio.Task | None = None
 
-        # Компоненти, які ще не реалізовано
-        self.graph: Neo4jGraphAdapter | None = None
+        # Навантаження (вкладка «Навантаження»): окрема колекція, черга в пам'яті між
+        # генератором і записувачами. Записувачі завжди йдуть через PyMongo-драйвер.
+        load = settings.load
+        self.prepared_dir = Path(load.prepared_dir)
+        if not self.prepared_dir.is_absolute():
+            self.prepared_dir = PROJECT_ROOT / self.prepared_dir
+        self.stream_target = MongoStreamTarget(self._mongo_client, settings.mongo.database, load.collection)
+        self._stream_documents = MongoDocumentAdapter(self._mongo_client, settings.mongo.database,
+                                                      load.collection)
+        self.load_queue = MemoryQueueAdapter(load.queue_max)
+
+        # RabbitMQ не використовується: між генератором і записувачами - черга в пам'яті
         self.queue: QueueAdapter | None = None
 
     def _document_repository(self, settings: Settings) -> DocumentRepository:
@@ -166,6 +201,7 @@ class Container:
             self._init_task.cancel()
 
         try:
+            await self._neo4j_driver.close()
             await self._elastic_client.close()
         finally:
             try:
@@ -192,7 +228,7 @@ class Container:
         return GetMedicineFacetsHandler(self.documents)
 
     def get_analogues_handler(self) -> GetAnaloguesHandler:
-        raise NotImplementedError
+        return GetAnaloguesHandler(self.graph, self.documents, self.cache)
 
     def list_medicines_handler(self) -> ListMedicinesHandler:
         return ListMedicinesHandler(self.documents)
@@ -203,22 +239,32 @@ class Container:
     def get_sales_stats_handler(self) -> GetSalesStatsHandler:
         return GetSalesStatsHandler(self.sales_analytics, SalesReducer())
 
-    def get_stats_handler(self) -> GetStatsHandler:
-        raise NotImplementedError
+    def get_stats_handler(self, load: ControlLoad | None = None) -> GetStatsHandler:
+        return GetStatsHandler(self.metrics, self.cache, self.stream_target, load)
 
     # Фабрики обробників (шлях команд)
 
     def ingest_document_handler(self) -> IngestDocumentHandler:
-        raise NotImplementedError
+        """Запис у каталог: MongoDB + Elasticsearch (+ Neo4j, коли він підключений)."""
+        return IngestDocumentHandler(self.documents, self.search_index, self.graph, self.metrics,
+                                     DocumentValidator(), ShardKeyService())
+
+    def stream_ingest_handler(self) -> IngestDocumentHandler:
+        """Запис генератора: лише колекція medicines_stream, індекс і граф не змінюються."""
+        return IngestDocumentHandler(self._stream_documents, None, None, self.metrics,
+                                     DocumentValidator(), ShardKeyService())
 
     def configure_rate_handler(self) -> ConfigureRateHandler:
-        raise NotImplementedError
+        return ConfigureRateHandler(self.cache)
+
+    def control_load_handler(self, driver: LoadDriver) -> ControlLoadHandler:
+        return ControlLoadHandler(driver, self.configure_rate_handler())
 
     def create_medicine_handler(self) -> CreateMedicineHandler:
-        raise NotImplementedError
+        return CreateMedicineHandler(self.documents, self.search_index, self.graph, DocumentValidator())
 
     def update_medicine_handler(self) -> UpdateMedicineHandler:
-        raise NotImplementedError
+        return UpdateMedicineHandler(self.documents, self.search_index, self.cache, self.graph)
 
     def delete_medicine_handler(self) -> DeleteMedicineHandler:
-        raise NotImplementedError
+        return DeleteMedicineHandler(self.documents, self.search_index, self.graph, self.cache)
