@@ -47,11 +47,13 @@ def _is_max(value: Any) -> bool:
 
 class MongoShardAnalyticsAdapter(ShardAnalytics):
     def __init__(self, client: AsyncMongoClient, database: str = "medicine",
-                 collection: str = "medicines") -> None:
+                 collection: str = "medicines", read_preference=None) -> None:
         self._client = client
         self._db = client[database]
         self._collection_name = collection
-        self._collection = self._db[collection]
+        # Реплікація: map-запити по шардах можна читати з SECONDARY (mongo.analytics_read_preference)
+        self._collection = (self._db[collection].with_options(read_preference=read_preference)
+                            if read_preference is not None else self._db[collection])
         self._namespace = f"{database}.{collection}"
 
     # ------------------------------------------------------------ партиції

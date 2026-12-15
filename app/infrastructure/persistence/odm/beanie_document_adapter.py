@@ -24,7 +24,7 @@ from pymongo.errors import BulkWriteError, DuplicateKeyError
 
 from app.domain.entities.catalog_facets import CatalogFacets, FacetCount
 from app.domain.entities.medicine import Medicine
-from app.domain.errors import MedicineAlreadyExistsError
+from app.domain.errors import ConcurrentModificationError, MedicineAlreadyExistsError
 from app.domain.ports.outbound.document_repository import DocumentRepository
 from app.infrastructure.persistence.mongo_document_adapter import (
     DUPLICATE_KEY, SIDE_EFFECT_PLACEHOLDERS, UPDATABLE_FIELDS,
@@ -159,7 +159,8 @@ class BeanieDocumentAdapter(DocumentRepository):
         )
 
     # --- Update / Delete ---
-    async def update(self, medicine_id: UUID, changes: dict[str, Any]) -> Medicine | None:
+    async def update(self, medicine_id: UUID, changes: dict[str, Any],
+                     expected_version: int | None = None) -> Medicine | None:
         unknown = set(changes) - UPDATABLE_FIELDS
         if unknown:
             raise ValueError(f"Ці поля не можна змінювати: {sorted(unknown)}")
@@ -167,6 +168,8 @@ class BeanieDocumentAdapter(DocumentRepository):
         current = await self._model.get(key)               # запит на всі шарди (лише _id)
         if current is None:
             return None
+        if expected_version is not None and expected_version != (current.version or 0):
+            raise ConcurrentModificationError(key, expected_version, current.version or 0)
 
         updates = {k: v for k, v in changes.items() if v is not None}
         if "therapeutic_class" in updates:
@@ -178,9 +181,17 @@ class BeanieDocumentAdapter(DocumentRepository):
         if updates:
             # Фільтр за повним ключем шардінгу: mongos адресує запис одному шарду, і MongoDB
             # дозволяє змінити therapeutic_class (документ може переїхати на інший шард).
-            await self._model.find_one(
-                {"therapeutic_class": current.therapeutic_class, "medicine_id": key},
-            ).update(Set(updates))
+            condition: dict[str, Any] = {"therapeutic_class": current.therapeutic_class, "medicine_id": key}
+            if expected_version is not None:
+                condition["version"] = expected_version if expected_version else {"$in": [0, None]}
+            result = await self._model.find_one(condition).update(
+                {"$set": updates, "$inc": {"version": 1}})
+            matched = getattr(result, "matched_count", 1 if result else 0)
+            if expected_version is not None and not matched:
+                latest = await self._model.get(key)
+                if latest is None:
+                    return None
+                raise ConcurrentModificationError(key, expected_version, latest.version or 0)
         doc = await self._model.find_one({"therapeutic_class": new_class, "medicine_id": key})
         return doc.to_entity() if doc else None
 

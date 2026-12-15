@@ -21,7 +21,9 @@ from app.application.ports.inbound import (
     ListMedicines,
     UpdateMedicine,
 )
-from app.domain.errors import MedicineNotFoundError
+from app.domain.errors import (
+    ConcurrentModificationError, MedicineAlreadyExistsError, MedicineNotFoundError, ValidationError,
+)
 
 
 class MedicineController:
@@ -143,7 +145,12 @@ class MedicineController:
             )
 
     async def create(self, dto: MedicineCreateDto) -> MedicineCard:
-        return await self._create.handle(dto)
+        try:
+            return await self._create.handle(dto)
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail="; ".join(exc.errors))
+        except MedicineAlreadyExistsError:
+            raise HTTPException(status_code=409, detail="Препарат з такою назвою вже існує")
 
     async def update(
         self,
@@ -157,6 +164,14 @@ class MedicineController:
                 status_code=404,
                 detail="Medicine not found",
             )
+        except ConcurrentModificationError as exc:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Препарат уже змінив інший користувач (версія {exc.current}, "
+                       f"а у вас {exc.expected}). Відкрийте картку ще раз і повторіть зміну.",
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
 
     async def delete(self, medicine_id: UUID) -> None:
         try:

@@ -26,12 +26,18 @@ def test_every_handler_implements_an_inbound_port():
                 assert issubclass(obj, ports), name
 
 
-def test_handlers_are_stubs():
+def test_configure_rate_writes_redis_key():
     import asyncio
-    h = commands.ConfigureRateHandler(cache=None)
-    try:
-        from app.application.dto import RateConfigDto
-        asyncio.run(h.handle(RateConfigDto(rate=10)))
-    except NotImplementedError:
-        return
-    raise AssertionError("очікувалась заглушка")
+    from app.application.constants import RATE_KEY
+    from app.application.dto import RateConfigDto
+
+    class Cache:
+        def __init__(self):
+            self.data = {}
+
+        async def set(self, key, value, ttl_seconds=None):
+            self.data[key] = value
+
+    cache = Cache()
+    result = asyncio.run(commands.ConfigureRateHandler(cache=cache).handle(RateConfigDto(rate=500)))
+    assert result.rate == 500 and cache.data[RATE_KEY] == "500"

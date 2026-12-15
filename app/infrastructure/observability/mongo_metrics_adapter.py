@@ -130,3 +130,7 @@ class MongoMetricsAdapter(MetricsSink):
         )
         rows = await cursor.to_list(length=None)
         return int(rows[0]["total"]) if rows else 0
+
+    async def count_queries(self) -> int:
+        """Оцінка кількості записів search_log з метаданих колекції."""
+        return int(await self._search_log.estimated_document_count())

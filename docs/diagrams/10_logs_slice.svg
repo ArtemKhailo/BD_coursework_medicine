@@ -10,7 +10,7 @@
 <title>logs</title>
 <polygon fill="white" stroke="transparent" points="-21.6,21.6 -21.6,-769.6 770.6,-769.6 770.6,21.6 -21.6,21.6"/>
 <text text-anchor="start" x="258" y="-736.2" font-family="DejaVu Sans" font-weight="bold" font-size="11.00">Зріз «Журнал застосунку» (етап 19)</text>
-<text text-anchor="start" x="276.5" y="-726" font-family="DejaVu Sans" font-size="10.00">схему згенеровано з коду: 14.12.2026</text>
+<text text-anchor="start" x="276.5" y="-726" font-family="DejaVu Sans" font-size="10.00">схему згенеровано з коду: 15.12.2026</text>
 <text text-anchor="start" x="8" y="-716.8" font-family="DejaVu Sans" font-size="9.00">суцільна стрілка: залежність через конструктор; пунктир із порожнім трикутником: реалізація порту; крапки: використання DTO / створення в Container</text>
 <g id="clust1" class="cluster">
 <title>cluster_presentation</title>

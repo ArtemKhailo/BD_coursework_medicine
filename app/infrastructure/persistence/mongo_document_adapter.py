@@ -20,7 +20,7 @@ from pymongo.errors import BulkWriteError, DuplicateKeyError, OperationFailure
 
 from app.domain.entities.catalog_facets import CatalogFacets, FacetCount
 from app.domain.entities.medicine import Medicine
-from app.domain.errors import MedicineAlreadyExistsError
+from app.domain.errors import ConcurrentModificationError, MedicineAlreadyExistsError
 from app.domain.ports.outbound.document_repository import DocumentRepository
 
 if TYPE_CHECKING:
@@ -167,6 +167,7 @@ class MongoDocumentAdapter(DocumentRepository):
             "uses": list(medicine.uses),
             "side_effects": list(medicine.side_effects),
             "substitutes": list(medicine.substitutes),
+            "version": int(medicine.version),
         }
 
     @staticmethod
@@ -186,6 +187,7 @@ class MongoDocumentAdapter(DocumentRepository):
             side_effects=list(doc.get("side_effects") or []),
             substitutes=list(doc.get("substitutes") or []),
             in_stock=bool(doc.get("in_stock", True)),
+            version=int(doc.get("version") or 0),
         )
 
     @staticmethod
@@ -243,7 +245,10 @@ class MongoDocumentAdapter(DocumentRepository):
                 raise
             inserted = int(exc.details.get("nInserted", 0))
             logger.debug("insert_many: %d дублікатів пропущено", len(write_errors))
-        logger.info("MongoDB: записано %d документів з %d", inserted, len(documents))
+        # Каталог - INFO; колекція генератора навантаження (до 10 пакетів/с) - DEBUG, щоб не засмічувати журнал
+        level = logging.INFO if self._collection_name == "medicines" else logging.DEBUG
+        logger.log(level, "MongoDB: записано %d документів з %d у %s", inserted, len(documents),
+                   self._collection_name)
         return inserted
 
     # --- DocumentRepository: Read ---
@@ -323,21 +328,27 @@ class MongoDocumentAdapter(DocumentRepository):
         )
 
     # --- DocumentRepository: Update / Delete ---
-    async def update(self, medicine_id: UUID, changes: dict[str, Any]) -> Medicine | None:
+    async def update(self, medicine_id: UUID, changes: dict[str, Any],
+                     expected_version: int | None = None) -> Medicine | None:
         """Часткове оновлення.
 
-        1) find_one({_id}) - дізнаємося поточний therapeutic_class (запит на всі шарди);
+        1) find_one({_id}) - дізнаємося поточний therapeutic_class і version (запит на всі шарди);
         2) update_one за ПОВНИМ ключем шардінгу - mongos адресує запис одному шарду.
            Зміна therapeutic_class змінює ключ шардінгу: документ може переїхати на інший
            шард (дозволено для retryable writes, які PyMongo вмикає за замовчуванням).
+        3) Оптимістичне блокування: якщо задано expected_version, версія входить в умову
+           update_one; matched_count = 0 означає, що документ уже змінив хтось інший.
         """
         unknown = set(changes) - UPDATABLE_FIELDS
         if unknown:
             raise ValueError(f"Ці поля не можна змінювати: {sorted(unknown)}")
         key = str(medicine_id)
-        current = await self._collection.find_one({"_id": key}, {"therapeutic_class": 1})
+        current = await self._collection.find_one({"_id": key}, {"therapeutic_class": 1, "version": 1})
         if current is None:
             return None
+        current_version = int(current.get("version") or 0)
+        if expected_version is not None and expected_version != current_version:
+            raise ConcurrentModificationError(key, expected_version, current_version)
 
         updates = {k: v for k, v in changes.items() if v is not None}
         if "therapeutic_class" in updates:
@@ -347,10 +358,16 @@ class MongoDocumentAdapter(DocumentRepository):
         new_class = updates.get("therapeutic_class", current["therapeutic_class"])
 
         if updates:
-            await self._collection.update_one(
-                {"therapeutic_class": current["therapeutic_class"], "medicine_id": key},
-                {"$set": updates},
-            )
+            condition = {"therapeutic_class": current["therapeutic_class"], "medicine_id": key}
+            if expected_version is not None:
+                # версія 0 = поле ще не записане (документи з датасету)
+                condition["version"] = expected_version if expected_version else {"$in": [0, None]}
+            result = await self._collection.update_one(condition, {"$set": updates, "$inc": {"version": 1}})
+            if expected_version is not None and result.matched_count == 0:
+                latest = await self._collection.find_one({"_id": key}, {"version": 1})
+                if latest is None:
+                    return None
+                raise ConcurrentModificationError(key, expected_version, int(latest.get("version") or 0))
         doc = await self._collection.find_one({"therapeutic_class": new_class, "medicine_id": key})
         return self._from_document(doc) if doc else None
 

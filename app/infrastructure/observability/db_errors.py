@@ -44,6 +44,24 @@ async def database_error_handler(request: Request, exc: Exception) -> JSONRespon
     return JSONResponse(status_code=500, content={"detail": "Помилка бази даних", "request_id": request_id})
 
 
+async def graph_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    """Neo4j недоступна або вимагає іншого пароля: 503 замість 500, решта системи працює."""
+    logger.error("%s %s: Neo4j недоступна - %s", request.method, request.url.path, str(exc).split("\n")[0][:200])
+    return JSONResponse(status_code=503, content={
+        "detail": "Графова база Neo4j недоступна, аналоги тимчасово не показуються. "
+                  "Стан компонентів - на вкладці «Стан системи».",
+        "request_id": request_id_var.get(),
+    })
+
+
+def graph_errors() -> tuple[type[BaseException], ...]:
+    try:
+        from neo4j.exceptions import DriverError, Neo4jError
+    except ImportError:
+        return ()
+    return (DriverError, Neo4jError)
+
+
 def database_errors() -> tuple[type[BaseException], ...]:
     """Типи винятків для app.add_exception_handler."""
     types: list[type[BaseException]] = [PyMongoError]

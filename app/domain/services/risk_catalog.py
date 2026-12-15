@@ -40,6 +40,13 @@ SCENARIOS: dict[str, RiskScenario] = {
         recovery="docker start medicine-elasticsearch; якщо індекс втрачено - python scripts/load_elastic.py",
         data_loss="ні: індекс будується з даних MongoDB",
     ),
+    "neo4j": RiskScenario(
+        component="neo4j",
+        impact="у картці препарату не показуються аналоги (503 з поясненням)",
+        still_works="каталог, картки, пошук, аналітика, навантаження",
+        recovery="docker start medicine-neo4j; якщо граф втрачено - python scripts/load_neo4j.py",
+        data_loss="ні: граф будується з prepared/*.csv, канонічні дані - у MongoDB",
+    ),
     "redis": RiskScenario(
         component="redis",
         impact="пошук без кешу: повторні запити повільніші (сотні мс замість кількох)",

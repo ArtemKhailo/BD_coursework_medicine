@@ -8,35 +8,32 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
 from app.infrastructure.config.container import Container
-from app.infrastructure.observability.db_errors import database_error_handler, database_errors
+from app.infrastructure.observability.db_errors import (
+    database_error_handler, database_errors, graph_error_handler, graph_errors,
+)
 from app.infrastructure.observability.request_logging import RequestLoggingMiddleware
 from app.infrastructure.settings import load_settings
+from app.presentation.rest.analogues_controller import AnaloguesController
 from app.presentation.rest.analytics_controller import AnalyticsController
 from app.presentation.rest.logs_controller import LogsController
 from app.presentation.rest.system_controller import SystemController
 from app.presentation.rest.medicine_controller import MedicineController
+from app.presentation.rest.rate_controller import RateController
 from app.presentation.rest.search_controller import SearchController
+from app.presentation.stream.stats_stream_controller import StatsStreamController
+from workers.load_runner import build_load_runner
 
 WEB_DIR = Path(__file__).resolve().parent / "presentation" / "web"
-
-
-class UnavailableHandler:
-    """Заглушка для команд (create/update/delete), які ще не підключені до UI."""
-
-    async def handle(self, *args, **kwargs):
-        raise HTTPException(
-            status_code=501,
-            detail="This operation is not implemented yet",
-        )
 
 
 def create_app(config_path: str = "config.yaml") -> FastAPI:
     settings = load_settings(config_path)
     container = Container(settings)
+    load_runner = build_load_runner(container)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -44,7 +41,10 @@ def create_app(config_path: str = "config.yaml") -> FastAPI:
             await container.start()
             yield
         finally:
-            await container.close()
+            try:
+                await load_runner.close()
+            finally:
+                await container.close()
 
     app = FastAPI(
         title="Medicine Catalog API",
@@ -59,20 +59,23 @@ def create_app(config_path: str = "config.yaml") -> FastAPI:
     # Етап 21: недоступна MongoDB або шарда - відповідь 503 з поясненням, а не 500
     for error_type in database_errors():
         app.add_exception_handler(error_type, database_error_handler)
-
-    unavailable = UnavailableHandler()
+    for error_type in graph_errors():
+        app.add_exception_handler(error_type, graph_error_handler)
 
     # Каталог препаратів
     controller = MedicineController(
         list_medicines=container.list_medicines_handler(),
         get_card=container.get_medicine_card_handler(),
-        create_medicine=unavailable,
-        update_medicine=unavailable,
-        delete_medicine=unavailable,
+        create_medicine=container.create_medicine_handler(),
+        update_medicine=container.update_medicine_handler(),
+        delete_medicine=container.delete_medicine_handler(),
         get_facets=container.get_medicine_facets_handler(),
     )
 
     app.include_router(controller.router)
+
+    # Аналоги препарату: обхід графа Neo4j (МАЄ_АНАЛОГ, без указаних побічних ефектів)
+    app.include_router(AnaloguesController(get_analogues=container.get_analogues_handler()).router)
 
     # Етап 14: статистика з усіх шард (map-reduce)
     analytics = AnalyticsController(
@@ -95,6 +98,12 @@ def create_app(config_path: str = "config.yaml") -> FastAPI:
 
     # Етап 21: стан усіх компонентів для вкладки «Стан системи»
     app.include_router(SystemController(get_system_health=container.system_health).router)
+
+    # Навантаження: генератор запису, фонове читання, статистика в реальному часі
+    control_load = container.control_load_handler(load_runner)
+    app.include_router(RateController(configure_rate=container.configure_rate_handler(),
+                                      control_load=control_load).router)
+    app.include_router(StatsStreamController(get_stats=container.get_stats_handler(control_load)).router)
 
     # Головна сторінка каталогу
     @app.get("/", include_in_schema=False)

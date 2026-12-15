@@ -44,7 +44,7 @@ ALLOWED = {
     "presentation": {"application", "domain"},
     "workers": {"domain", "application", "config"},
     "config": {"domain", "application", "infrastructure"},
-    "entry": {"domain", "application", "infrastructure", "config", "presentation"},
+    "entry": {"domain", "application", "infrastructure", "config", "presentation", "workers"},
 }
 
 STEREO = {

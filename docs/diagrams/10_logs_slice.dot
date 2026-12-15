@@ -3,7 +3,7 @@ digraph logs {
   graph [fontname="DejaVu Sans", fontsize=11, labelloc=t, pad=0.3, nodesep=0.35, ranksep=0.7];
   node [fontname="DejaVu Sans", fontsize=10];
   edge [fontname="DejaVu Sans", fontsize=9, color="#555555"];
-  label=<<B>Зріз «Журнал застосунку» (етап 19)</B><BR/><FONT POINT-SIZE="10">схему згенеровано з коду: 14.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільна стрілка: залежність через конструктор; пунктир із порожнім трикутником: реалізація порту; крапки: використання DTO / створення в Container</FONT>>;
+  label=<<B>Зріз «Журнал застосунку» (етап 19)</B><BR/><FONT POINT-SIZE="10">схему згенеровано з коду: 15.12.2026</FONT><BR/><FONT POINT-SIZE="9">суцільна стрілка: залежність через конструктор; пунктир із порожнім трикутником: реалізація порту; крапки: використання DTO / створення в Container</FONT>>;
   subgraph "cluster_presentation" {
     label="Presentation"; style="rounded,filled"; fillcolor="#E3ECFB40"; color="#2F5DA8"; fontname="DejaVu Sans";
     "LogsController" [shape=plaintext, label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E3ECFB" COLOR="#2F5DA8"><TR><TD><FONT POINT-SIZE="9"><I>«controller»</I></FONT></TD></TR><TR><TD><B>LogsController</B></TD></TR><HR/><TR><TD ALIGN="LEFT" BALIGN="LEFT"><FONT POINT-SIZE="9">search()<BR ALIGN="LEFT"/>get_level()<BR ALIGN="LEFT"/>set_level()<BR ALIGN="LEFT"/>events()<BR ALIGN="LEFT"/>stream()<BR ALIGN="LEFT"/></FONT></TD></TR></TABLE>>];

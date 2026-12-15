@@ -25,3 +25,4 @@ class Medicine:
     side_effects: list[str] = field(default_factory=list)
     substitutes: list[str] = field(default_factory=list)
     in_stock: bool = True           # генерується програмно (~85% препаратів у наявності)
+    version: int = 0                # оптимістичне блокування: +1 при кожному оновленні
