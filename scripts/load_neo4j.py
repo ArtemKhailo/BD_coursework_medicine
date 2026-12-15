@@ -108,7 +108,7 @@ async def main() -> None:
             await load(session, "ВИКЛИКАЄ", CAUSES, csv_rows(prepared / "causes.csv"), args.limit)
             await load(session, "МАЄ_АНАЛОГ", ANALOGS, csv_rows(prepared / "analogs.csv"), args.limit)
             result = await session.run(
-                "CALL { MATCH (n) RETURN count(n) AS nodes } CALL { MATCH ()-[r]->() RETURN count(r) AS edges } "
+                "CALL () { MATCH (n) RETURN count(n) AS nodes } CALL () { MATCH ()-[r]->() RETURN count(r) AS edges } "
                 "RETURN nodes, edges")
             record = await result.single()
             print(f"Готово за {time.perf_counter() - started:.0f} с: вузлів {record['nodes']:,}, "

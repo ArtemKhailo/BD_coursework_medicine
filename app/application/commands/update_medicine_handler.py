@@ -12,6 +12,7 @@ from uuid import UUID
 from app.application.commands.sync import sync_stores
 from app.application.dto.medicine import MedicineCard, MedicineUpdateDto
 from app.application.mappers import medicine_to_card
+from app.application.queries.get_medicine_card_handler import card_cache_key
 from app.application.ports.inbound.update_medicine import UpdateMedicine
 from app.domain.errors import MedicineNotFoundError
 from app.domain.ports.outbound import CacheStore, DocumentRepository, GraphRepository, SearchIndex
@@ -42,6 +43,8 @@ class UpdateMedicineHandler(UpdateMedicine):
         actions = {}
         if self._graph is not None and GRAPH_FIELDS & set(changes):
             actions["Neo4j"] = lambda: self._graph.upsert_many([medicine])
+        if self._cache is not None:
+            actions["кеш картки"] = lambda: self._cache.delete(card_cache_key(medicine_id))
         card = medicine_to_card(medicine)
         card.warnings = await sync_stores("Оновлення", actions)
         return card

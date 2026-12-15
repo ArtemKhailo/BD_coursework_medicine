@@ -1,6 +1,7 @@
 """Сценарій «Пошук препаратів» (рис. 3.5): нормалізація -> кеш -> ES -> MongoDB -> кеш -> метрика."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -28,6 +29,7 @@ class SearchMedicinesHandler(SearchMedicines):
         self._metrics = metrics
         self._normalizer = normalizer
         self._cache_ttl = cache_ttl_seconds
+        self._pending: set[asyncio.Task] = set()   # фонові записи журналу пошуку
 
     @staticmethod
     def _cache_key(normalized_query: str, filters: dict, limit: int) -> str:
@@ -57,19 +59,24 @@ class SearchMedicinesHandler(SearchMedicines):
         logger.info('Пошук "%s" (%s) -> %d результатів, кеш: %s, %d мс', raw_query, normalized_query,
                     result.total, "так" if cache_hit else "ні", result.latency_ms)
 
-        try:
-            await self._metrics.record_query(
-                raw_query = raw_query,
-                normalized_query = normalized_query,
-                results_count = result.total,
-                cache_hit = result.cache_hit,
-                latency_ms = result.latency_ms
-            )
-
-        except Exception:
-            logger.warning("Не вдалося записати метрики пошуку", exc_info = True)
+        # Журнал пошуку пишеться у фоні: відповідь користувачу не чекає запису в MongoDB
+        # (з write_concern: majority це ще й очікування реплік). Помилка запису лише логується.
+        task = asyncio.create_task(self._metrics.record_query(
+            raw_query = raw_query,
+            normalized_query = normalized_query,
+            results_count = result.total,
+            cache_hit = result.cache_hit,
+            latency_ms = result.latency_ms
+        ))
+        self._pending.add(task)
+        task.add_done_callback(self._metrics_done)
 
         return result
+
+    def _metrics_done(self, task: asyncio.Task) -> None:
+        self._pending.discard(task)
+        if not task.cancelled() and task.exception() is not None:
+            logger.warning("Не вдалося записати метрики пошуку: %s", task.exception())
 
     async def handle(self, query: SearchQuery) -> SearchResult:
         started = time.perf_counter()

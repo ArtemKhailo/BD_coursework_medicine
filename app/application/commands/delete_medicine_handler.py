@@ -5,6 +5,7 @@ import logging
 from uuid import UUID
 
 from app.application.commands.sync import sync_stores
+from app.application.queries.get_medicine_card_handler import card_cache_key
 from app.application.ports.inbound.delete_medicine import DeleteMedicine
 from app.domain.ports.outbound import CacheStore, DocumentRepository, GraphRepository, SearchIndex
 
@@ -30,5 +31,7 @@ class DeleteMedicineHandler(DeleteMedicine):
             actions["Elasticsearch"] = lambda: self._search_index.delete(medicine_id)
         if self._graph is not None:
             actions["Neo4j"] = lambda: self._graph.delete_medicine(medicine_id)
+        if self._cache is not None:
+            actions["кеш картки"] = lambda: self._cache.delete(card_cache_key(medicine_id))
         await sync_stores("Видалення", actions)
         return True

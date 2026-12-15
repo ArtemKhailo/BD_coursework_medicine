@@ -1,4 +1,5 @@
 """Модульні тести прикладного сценарію повнотекстового пошуку."""
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
@@ -54,6 +55,7 @@ async def test_cache_miss_search_and_save(env):
     assert args[0] == env.cache.get.call_args.args[0]
     assert SearchResult.model_validate_json(args[1]).items == result.items
     assert env.cache.set.call_args.kwargs["ttl_seconds"] == 60
+    await asyncio.sleep(0)                       # журнал пошуку пишеться у фоновій задачі
     env.metrics.record_query.assert_awaited_once()
 
 
@@ -68,6 +70,7 @@ async def test_cache_hit_skips_elasticsearch_and_mongo(env):
     env.index.search_batches.assert_not_called()
     env.documents.by_ids.assert_not_awaited()
     env.cache.set.assert_not_awaited()
+    await asyncio.sleep(0)                       # журнал пошуку пишеться у фоновій задачі
     env.metrics.record_query.assert_awaited_once()
 
 
@@ -121,6 +124,7 @@ async def test_redis_unavailable_does_not_break_search(env):
     assert result.total == 1
     assert result.cache_hit is False
 
+    await asyncio.sleep(0)                       # журнал пошуку пишеться у фоновій задачі
     env.metrics.record_query.assert_awaited_once()
 
 

@@ -149,7 +149,7 @@ class Neo4jGraphAdapter(GraphRepository):
     async def counts(self) -> dict[str, int]:
         """Кількість вузлів і ребер (для перевірки завантаження і стану системи)."""
         rows = await self._run(
-            "CALL { MATCH (m:Medicine) RETURN count(m) AS medicines } "
-            "CALL { MATCH ()-[r:`МАЄ_АНАЛОГ`]->() RETURN count(r) AS analogues } "
+            "CALL () { MATCH (m:Medicine) RETURN count(m) AS medicines } "
+            "CALL () { MATCH ()-[r:`МАЄ_АНАЛОГ`]->() RETURN count(r) AS analogues } "
             "RETURN medicines, analogues")
         return rows[0] if rows else {"medicines": 0, "analogues": 0}

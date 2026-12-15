@@ -57,7 +57,10 @@ function waitPrimary(admin, name) {
   for (let i = 1; i <= ATTEMPTS; i++) {
     let isPrimary = false;
     try {
-      isPrimary = admin.runCommand({ hello: 1 }).isWritablePrimary === true;
+      // Після перемикання (етап 21) PRIMARY може бути іншим вузлом набору (shard1b/shard1c):
+      // це теж готовий replica set, тож достатньо, щоб PRIMARY у наборі був.
+      const hello = admin.runCommand({ hello: 1 });
+      isPrimary = hello.isWritablePrimary === true || Boolean(hello.primary);
     } catch (e) {
       print(`  ${name}: помилка перевірки - ${e.message}`);
     }

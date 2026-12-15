@@ -166,3 +166,35 @@ def test_controller_maps_errors_to_status_codes():
     assert client.post("/api/medicines", json={"name": "a", "manufacturer": "m", "price": 100}).status_code == 409
     response = client.patch(f"/api/medicines/{uuid4()}", json={"price": 100, "expected_version": 1})
     assert response.status_code == 409 and "версія 2" in response.json()["detail"]
+
+
+def test_card_is_cached_and_invalidated_on_update():
+    from app.application.queries import GetMedicineCardHandler
+    from app.application.queries.get_medicine_card_handler import card_cache_key
+
+    class Cache(dict):
+        async def get(self, key):
+            return dict.get(self, key)
+
+        async def set(self, key, value, ttl_seconds=None):
+            self[key] = value
+
+        async def delete(self, key):
+            self.pop(key, None)
+
+    class CountingRepo(Repo):
+        reads = 0
+
+        async def get_by_id(self, medicine_id):
+            CountingRepo.reads += 1
+            return self.items.get(medicine_id)
+
+    repo, cache = CountingRepo(), Cache()
+    m = asyncio.run(repo.create(Medicine(uuid4(), 0, "a", "cardiac", False, False, "m", 100.0)))
+    get = GetMedicineCardHandler(repo, cache)
+    asyncio.run(get.handle(m.medicine_id))
+    asyncio.run(get.handle(m.medicine_id))
+    assert CountingRepo.reads == 1 and card_cache_key(m.medicine_id) in cache     # другий раз - з Redis
+    asyncio.run(UpdateMedicineHandler(repo, None, cache).handle(m.medicine_id, MedicineUpdateDto(price=300)))
+    assert card_cache_key(m.medicine_id) not in cache                              # зміну видно одразу
+    assert asyncio.run(get.handle(m.medicine_id)).price == 300
